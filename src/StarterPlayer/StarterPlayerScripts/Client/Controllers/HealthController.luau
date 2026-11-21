@@ -30,24 +30,19 @@ function HealthController.Init(hudGui: ScreenGui, settings)
 	gradient.Transparency = NumberSequence.new(0.2)
 	gradient.Parent = stroke
 
+	-- health: bottom left, a pulse icon and the number (as on the concept sheet), the stamina
+	-- bar sits right below it (Hud)
 	local bar = Instance.new("Frame")
 	bar.Name = "Health"
-	bar.AnchorPoint = Vector2.new(0, 1)
-	bar.Position = UDim2.new(0, 24, 1, -16)
-	bar.Size = UDim2.fromOffset(180, 4)
-	bar.BackgroundColor3 = Theme.Colors.TextFaint
-	bar.BackgroundTransparency = 0.4
-	bar.BorderSizePixel = 0
+	bar.AnchorPoint = if Components.IsTouchLayout() then Vector2.new(1, 0) else Vector2.new(0, 1)
+	bar.Position = if Components.IsTouchLayout() then UDim2.new(1, -24, 0, 12) else UDim2.new(0, 24, 1, -42)
+	bar.Size = UDim2.fromOffset(200, 30)
+	bar.BackgroundTransparency = 1
 	bar.Visible = false
 	bar.Parent = hudGui
-	local fill = Instance.new("Frame")
-	fill.BorderSizePixel = 0
-	fill.BackgroundColor3 = Theme.Colors.TextBright
-	fill.Size = UDim2.fromScale(1, 1)
-	Components.Corner(fill, 2)
-	Components.Corner(bar, 2)
-	fill.Parent = bar
-
+	local icon = Components.Text({ Text = "❤", Font = Theme.Fonts.Bold, TextSize = 20, Color = Theme.Colors.Accent, Size = UDim2.fromOffset(24, 30), Parent = bar })
+	local value = Components.Text({ Text = "100", Font = Theme.Fonts.Bold, TextSize = 28, Color = Theme.Colors.TextBright, Size = UDim2.fromOffset(80, 30), Position = UDim2.fromOffset(28, 0), Parent = bar })
+	value.TextStrokeTransparency = 0.6
 	local downed = Components.Text({ Key = "HUD_DOWNED", Font = Theme.Fonts.Medium, TextSize = Theme.Sizes.TextHeading, Color = Theme.Colors.TextBright, XAlign = Enum.TextXAlignment.Center, Size = UDim2.new(0.8, 0, 0, 40), Position = UDim2.fromScale(0.5, 0.42), AnchorPoint = Vector2.new(0.5, 0.5), Parent = hudGui })
 	downed.TextStrokeTransparency = 0.4
 	downed.Visible = false
@@ -65,8 +60,9 @@ function HealthController.Init(hudGui: ScreenGui, settings)
 		local function update()
 			local ratio = math.clamp(humanoid.Health / math.max(1, humanoid.MaxHealth), 0, 1)
 			bar.Visible = (ratio < 0.999 or settings.Get("alwaysShowHealth") == true) and player:GetAttribute("FZ_InGame") == true and not player:GetAttribute("FZ_MonsterMode")
-			fill.Size = UDim2.fromScale(ratio, 1)
-			fill.BackgroundColor3 = if ratio < 0.35 then Theme.Colors.Accent else Theme.Colors.TextBright
+			value.Text = tostring(math.ceil(humanoid.Health))
+			value.TextColor3 = if ratio < 0.35 then Theme.Colors.Accent else Theme.Colors.TextBright
+			icon.TextTransparency = if ratio < 0.35 then 0 else 0.15
 		end
 		humanoid.HealthChanged:Connect(update)
 		settings.Changed:Connect(function(key)

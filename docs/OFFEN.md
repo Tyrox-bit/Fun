@@ -88,3 +88,14 @@ Legende: ✅ eingebaut · 🟡 teilweise · ⬜ offen · 👤 braucht dich (Asse
   nicht spiegelverkehrt. Standorte: Relais 07 Quartiere (mit Waschbecken), Damm-Schlafsaal, Sakristei.
 - **Rohre** (`MapDress.Pipes`): automatisch an Betonwänden, mit Kollisionsprüfung gegen alles Sichtbare.
 - **Nasse Böden**: Asphalt/Pflaster draußen (Relais 07, Damm, Mine), Stollenböden in der Mine.
+
+## Vorlage (Konzeptblatt) umgesetzt – einfach für alle
+
+- HUD wie auf dem Blatt: oben links **AKTUELLES ZIEL** (bleibt stehen), unten links ❤ Leben + Ausdauer, unten rechts
+  die Hotbar (Handy: Leben/Ausdauer oben rechts, Hotbar unten Mitte – wegen Joystick und Sprungknopf).
+- **Zielmarker** (Raute + Meter) zeigt zum aktuellen Ziel; Suchaufgaben (Sicherungen, Schlüssel) bewusst ohne Marker.
+  Abschaltbar unter Einstellungen → Allgemein.
+- **Weniger Popups**: immer nur eine Meldung, keine doppelten, Erfolge/Archiv erst nach der Runde als eine Zeile.
+- Einstellungen: Kategorien links (inkl. eigener Kategorie Sprache mit ‹ Deutsch ›), Shop als Karten mit „+“-Vorteilen
+  und Preis, Codes einlösen mit rotem Senden-Knopf.
+- Offen: Tab „Hilfsmittel“ aus der Vorlage fehlt – es gibt noch keine kaufbaren Verbrauchsgegenstände.

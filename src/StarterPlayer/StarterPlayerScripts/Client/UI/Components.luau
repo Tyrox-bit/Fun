@@ -27,6 +27,13 @@ local hiddenSelection = Instance.new("Frame")
 hiddenSelection.BackgroundTransparency = 1
 hiddenSelection.Size = UDim2.fromScale(1, 1)
 
+-- Phones/tablets: the thumbstick sits bottom left and the jump button bottom right, so the
+-- HUD moves health/stamina to the top right and the hotbar to the bottom centre there.
+function Components.IsTouchLayout(): boolean
+	local UserInputService = game:GetService("UserInputService")
+	return UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+end
+
 function Components.ScreenGui(name: string, displayOrder: number, fullBleed: boolean?): ScreenGui
 	local gui = Instance.new("ScreenGui")
 	gui.Name = name

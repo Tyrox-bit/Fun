@@ -1,12 +1,15 @@
--- HUD: deliberately minimal. Nothing is permanently on screen; every element appears in
--- context and fades away again.
---   * Subtitles (radio / voices / sound captions). Safety-relevant captions ("critical")
+-- HUD (layout of the concept sheet): clear and calm, everything always in the same place.
+--   * top left: CURRENT GOAL panel (stays while there is a goal)
+--   * bottom left: health (HealthController) + stamina bar
+--   * bottom right: hotbar (InventoryController)
+--   * centre bottom: subtitles (radio / voices). Safety-relevant captions ("critical")
 --     are shown even when subtitles are turned off.
---   * Objective toast
---   * Document reader (fax, notes)
---   * Short notifications
---   * Stamina line (only while not full)
+--   * top centre: ONE short message at a time. Things that do not matter right now
+--     (achievements, archive entries) are not shown during a round: one summary line
+--     appears when you are back in the menu.
+--   * document reader (fax, notes)
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -22,7 +25,10 @@ local Theme = require(script.Parent.Theme)
 local Hud = {}
 
 local SUBTITLE_SIZES = { small = 18, medium = 22, large = 28 }
-local MAX_LINES = 3
+local MAX_LINES = 2
+-- not shown during a round (summarised afterwards)
+local QUIET = { ACH_UNLOCKED = true, ARCHIVE_NEW = true, ARCHIVE_INSIGHT = true, REFERRAL_REWARD = true }
+local NOTIFY_SECONDS = 3.2
 
 local gui: ScreenGui
 local settings
@@ -33,6 +39,11 @@ local objectiveText: TextLabel
 local notifyLabel: TextLabel
 local staminaTrack: Frame
 local staminaFill: Frame
+local objectiveMark: TextLabel
+local queue: { { key: string, params: { [string]: any }? } } = {}
+local showing = false
+local lastShown: { [string]: number } = {}
+local quietCount = 0
 local documentLayer: Frame? = nil
 local documentCallbacks: { onOpen: () -> (), onClose: () -> () }? = nil
 
@@ -153,54 +164,92 @@ function Hud.ShowSubtitle(line: { [string]: any })
 end
 
 function Hud.ShowObjective(key: string?, announce: boolean?, params: { [string]: any }?)
+	local changed = key ~= currentObjective
 	currentObjective = key
 	if not key then
 		objectiveFrame.Visible = false
 		return
 	end
 	Localization.Bind(objectiveText, key, params)
-	objectiveToken += 1
-	local token = objectiveToken
 	objectiveFrame.Visible = true
-	objectiveFrame.GroupTransparency = 1
-	objectiveFrame.Position = UDim2.fromOffset(4, 16)
-	TweenService:Create(objectiveFrame, Theme.Slow, { GroupTransparency = 0, Position = UDim2.fromOffset(24, 16) }):Play()
-	task.delay(if announce == false then 4 else 7, function()
-		if token == objectiveToken then
-			TweenService:Create(objectiveFrame, Theme.Slow, { GroupTransparency = 1 }):Play()
-		end
-	end)
+	if changed and announce ~= false then
+		-- a new goal slides in and the marker blinks once; then it simply stays
+		objectiveToken += 1
+		objectiveFrame.GroupTransparency = 1
+		objectiveFrame.Position = UDim2.fromOffset(4, 16)
+		TweenService:Create(objectiveFrame, Theme.Slow, { GroupTransparency = 0, Position = UDim2.fromOffset(24, 16) }):Play()
+		objectiveMark.TextColor3 = Theme.Colors.Accent
+		task.delay(2.5, function()
+			objectiveMark.TextColor3 = Theme.Colors.TextBright
+		end)
+	end
 end
 
-function Hud.Notify(key: string, params: { [string]: any }?)
+function Hud.GetObjective(): string?
+	return currentObjective
+end
+
+local function translateParams(params: { [string]: any }?): { [string]: any }?
 	-- params may carry text keys (e.g. an achievement name): show them translated
-	if params then
-		local translated = {}
-		for name, value in params do
-			translated[name] = if type(value) == "string" and string.match(value, "^[A-Z][A-Z0-9_]+$") and Localization.Has(value) then Localization.T(value) else value
-		end
-		params = translated
+	if not params then
+		return nil
 	end
+	local translated = {}
+	for name, value in params do
+		translated[name] = if type(value) == "string" and string.match(value, "^[A-Z][A-Z0-9_]+$") and Localization.Has(value) then Localization.T(value) else value
+	end
+	return translated
+end
+
+local function showNext()
+	local item = table.remove(queue, 1)
+	if not item then
+		showing = false
+		return
+	end
+	showing = true
 	notifyToken += 1
-	local token = notifyToken
-	Localization.Bind(notifyLabel, key, params)
+	Localization.Bind(notifyLabel, item.key, translateParams(item.params))
 	local toast = notifyLabel.Parent :: CanvasGroup
 	toast.Visible = true
 	notifyLabel.Visible = true
 	toast.GroupTransparency = 1
 	toast.Position = UDim2.new(0.5, 0, 0, 6)
 	TweenService:Create(toast, Theme.Fade, { GroupTransparency = 0, Position = UDim2.new(0.5, 0, 0, 18) }):Play()
-	task.delay(4, function()
-		if token == notifyToken then
-			TweenService:Create(toast, Theme.Slow, { GroupTransparency = 1 }):Play()
-		end
+	task.delay(NOTIFY_SECONDS, function()
+		local fade = TweenService:Create(toast, Theme.Fade, { GroupTransparency = 1 })
+		fade:Play()
+		fade.Completed:Wait()
+		showNext()
 	end)
 end
 
+-- One message at a time, never the same twice in a row within a few seconds, at most
+-- three waiting. Unimportant ones wait until the round is over.
+function Hud.Notify(key: string, params: { [string]: any }?)
+	if QUIET[key] and Players.LocalPlayer:GetAttribute("FZ_InGame") == true then
+		quietCount += 1
+		return
+	end
+	local now = os.clock()
+	if lastShown[key] and now - lastShown[key] < 6 then
+		return
+	end
+	lastShown[key] = now
+	if #queue >= 3 then
+		table.remove(queue, 1)
+	end
+	table.insert(queue, { key = key, params = params })
+	if not showing then
+		showNext()
+	end
+end
+
 function Hud.SetStamina(value: number, exhausted: boolean)
-	local visible = value < 0.999
-	if staminaTrack.Visible ~= visible then
-		staminaTrack.Visible = visible
+	local visible = Players.LocalPlayer:GetAttribute("FZ_InGame") == true and not Players.LocalPlayer:GetAttribute("FZ_MonsterMode")
+	local holder = staminaTrack.Parent :: Frame
+	if holder.Visible ~= visible then
+		holder.Visible = visible
 	end
 	staminaFill.Size = UDim2.fromScale(value, 1)
 	staminaFill.BackgroundColor3 = if exhausted then Theme.Colors.Accent else Theme.Colors.Text
@@ -367,25 +416,26 @@ function Hud.Init(hudGui: ScreenGui, settingsController, inputController, callba
 	objectiveFrame = Instance.new("CanvasGroup")
 	objectiveFrame.Name = "Objective"
 	objectiveFrame.BackgroundColor3 = Theme.Colors.Panel
-	objectiveFrame.BackgroundTransparency = 0.3
+	objectiveFrame.BackgroundTransparency = 0.35
 	objectiveFrame.BorderSizePixel = 0
 	objectiveFrame.Position = UDim2.fromOffset(24, 16)
-	objectiveFrame.Size = UDim2.fromOffset(400, 0)
+	objectiveFrame.Size = UDim2.fromOffset(360, 0)
 	objectiveFrame.AutomaticSize = Enum.AutomaticSize.Y
 	objectiveFrame.Visible = false
 	objectiveFrame.Parent = gui
 	Components.Corner(objectiveFrame, 6)
-	Components.Padding(objectiveFrame, 18, 10, 14, 12)
-	Components.List(objectiveFrame, 2)
-	local objectiveBar = Instance.new("Frame")
-	objectiveBar.Name = "Bar"
-	objectiveBar.BackgroundColor3 = Theme.Colors.Accent
-	objectiveBar.BorderSizePixel = 0
-	objectiveBar.Size = UDim2.fromOffset(28, 2)
-	objectiveBar.LayoutOrder = 0
-	objectiveBar.Parent = objectiveFrame
-	Components.Text({ Key = "OBJECTIVE_NEW", Font = Theme.Fonts.Mono, TextSize = 13, Color = Theme.Colors.Accent, LayoutOrder = 1, Parent = objectiveFrame })
-	objectiveText = Components.Text({ Text = "", Font = Theme.Fonts.Bold, TextSize = Theme.Sizes.TextHeading - 2, Color = Theme.Colors.TextBright, AutoY = true, Size = UDim2.fromScale(1, 0), LayoutOrder = 2, Parent = objectiveFrame })
+	Components.Padding(objectiveFrame, 16, 10, 14, 12)
+	Components.List(objectiveFrame, 6)
+	Components.Text({ Key = "HUD_CURRENT_GOAL", Font = Theme.Fonts.Bold, TextSize = 13, Color = Theme.Colors.TextDim, LayoutOrder = 1, Parent = objectiveFrame })
+	local row = Instance.new("Frame")
+	row.Name = "Goal"
+	row.BackgroundTransparency = 1
+	row.Size = UDim2.fromScale(1, 0)
+	row.AutomaticSize = Enum.AutomaticSize.Y
+	row.LayoutOrder = 2
+	row.Parent = objectiveFrame
+	objectiveMark = Components.Text({ Text = "○", Font = Theme.Fonts.Bold, TextSize = 18, Color = Theme.Colors.TextBright, Size = UDim2.fromOffset(20, 22), Parent = row })
+	objectiveText = Components.Text({ Text = "", Font = Theme.Fonts.Bold, TextSize = 19, Color = Theme.Colors.TextBright, AutoY = true, Size = UDim2.new(1, -24, 0, 0), Position = UDim2.fromOffset(24, 0), Parent = row })
 
 	-- notification toast (top centre)
 	local toast = Instance.new("CanvasGroup")
@@ -434,16 +484,25 @@ function Hud.Init(hudGui: ScreenGui, settingsController, inputController, callba
 	;(statusLine :: TextLabel).Visible = false
 	;(forecastLine :: TextLabel).Visible = false
 
+	-- stamina: bottom left, under the health value (runner icon + bar)
+	local staminaRow = Instance.new("Frame")
+	staminaRow.Name = "StaminaRow"
+	staminaRow.BackgroundTransparency = 1
+	staminaRow.AnchorPoint = if Components.IsTouchLayout() then Vector2.new(1, 0) else Vector2.new(0, 1)
+	staminaRow.Position = if Components.IsTouchLayout() then UDim2.new(1, -24, 0, 46) else UDim2.new(0, 24, 1, -18)
+	staminaRow.Size = UDim2.fromOffset(200, 18)
+	staminaRow.Visible = false
+	staminaRow.Parent = gui
+	Components.Text({ Text = "🏃", TextSize = 16, Size = UDim2.fromOffset(20, 18), Parent = staminaRow })
 	staminaTrack = Instance.new("Frame")
 	staminaTrack.Name = "Stamina"
-	staminaTrack.AnchorPoint = Vector2.new(0.5, 1)
-	staminaTrack.Position = UDim2.new(0.5, 0, 1, -10)
-	staminaTrack.Size = UDim2.fromOffset(220, 4)
+	staminaTrack.AnchorPoint = Vector2.new(0, 0.5)
+	staminaTrack.Position = UDim2.new(0, 28, 0.5, 0)
+	staminaTrack.Size = UDim2.new(1, -28, 0, 5)
 	staminaTrack.BackgroundColor3 = Color3.new(0, 0, 0)
 	staminaTrack.BackgroundTransparency = 0.45
 	staminaTrack.BorderSizePixel = 0
-	staminaTrack.Visible = false
-	staminaTrack.Parent = gui
+	staminaTrack.Parent = staminaRow
 	Components.Corner(staminaTrack, 2)
 	staminaFill = Instance.new("Frame")
 	staminaFill.BorderSizePixel = 0
@@ -451,6 +510,16 @@ function Hud.Init(hudGui: ScreenGui, settingsController, inputController, callba
 	staminaFill.Size = UDim2.fromScale(1, 1)
 	staminaFill.Parent = staminaTrack
 	Components.Corner(staminaFill, 2)
+	Players.LocalPlayer:GetAttributeChangedSignal("FZ_InGame"):Connect(function()
+		local inGame = Players.LocalPlayer:GetAttribute("FZ_InGame") == true
+		staminaRow.Visible = inGame
+		-- back in the menu: one line for everything that waited
+		if not inGame and quietCount > 0 then
+			local count = quietCount
+			quietCount = 0
+			Hud.Notify("HUD_NEW_ENTRIES", { count = count })
+		end
+	end)
 
 	-- Re-render visible subtitles when the language or subtitle size changes.
 	Localization.Changed:Connect(function()

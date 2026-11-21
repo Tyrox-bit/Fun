@@ -1,4 +1,5 @@
--- Settings. Every row works the same on every device:
+-- Settings (layout of the concept sheet: categories on the left, the options on the right).
+-- Every row works the same on every device:
 --   mouse / touch: tap the row (next value) or the ‹ › arrows
 --   gamepad: A = next value, D-pad left / right = previous / next
 --   keyboard: click, or arrow keys while the row is focused
@@ -38,18 +39,29 @@ function Settings.new(router)
 	local app = router.App
 	local settings = app.Settings
 	local root, column = Components.ScreenRoot("Settings")
-	column.Size = UDim2.new(0, Theme.Sizes.ContentWidth + 60, 1, -48)
+	column.Size = UDim2.new(0, 760, 1, -48)
+	local sizeLimit = column:FindFirstChildOfClass("UISizeConstraint")
+	if sizeLimit then
+		sizeLimit.MaxSize = Vector2.new(760, math.huge)
+	end
 	Components.List(column, Theme.Sizes.Gap)
 
 	Components.Heading(column, "SETTINGS_TITLE", 1)
+	local body = Instance.new("Frame")
+	body.Name = "Body"
+	body.BackgroundTransparency = 1
+	body.Size = UDim2.new(1, 0, 1, -150)
+	body.LayoutOrder = 3
+	body.Parent = column
+	-- left: categories, one under the other
 	local tabsRow = Instance.new("Frame")
+	tabsRow.Name = "Categories"
 	tabsRow.BackgroundTransparency = 1
-	tabsRow.Size = UDim2.new(1, 0, 0, 36)
-	tabsRow.LayoutOrder = 2
-	tabsRow.Parent = column
-	Components.List(tabsRow, 4, true)
-	local scroll = Components.ScrollColumn(column, UDim2.new(1, 0, 1, -150))
-	scroll.LayoutOrder = 3
+	tabsRow.Size = UDim2.new(0, 200, 1, 0)
+	tabsRow.Parent = body
+	Components.List(tabsRow, 4)
+	-- right: the options of the chosen category
+	local scroll = Components.ScrollColumn(body, UDim2.new(1, -216, 1, 0), UDim2.fromOffset(216, 0))
 	local currentCategory = "general"
 	local tabButtons = {}
 	local rebuild: () -> ()
@@ -65,10 +77,6 @@ function Settings.new(router)
 	end
 
 	local function step(key: string, delta: number, wrapInts: boolean?)
-		if key == "language" then
-			router:Push(require(script.Parent.LanguageSelect), { firstStart = false })
-			return
-		end
 		local definition = Config.Settings[key]
 		if wrapInts and definition.kind == "int" and settings.Get(key) >= definition.max then
 			settings.Set(key, definition.min)
@@ -172,14 +180,12 @@ function Settings.new(router)
 		value.ZIndex = 2
 		valueLabels[key] = value
 
-		if key ~= "language" then
-			arrow("‹", valueArea, UDim2.fromScale(0, 0), function()
-				step(key, -1)
-			end)
-			arrow("›", valueArea, UDim2.new(1, -36, 0, 0), function()
-				step(key, 1)
-			end)
-		end
+		arrow("‹", valueArea, UDim2.fromScale(0, 0), function()
+			step(key, -1)
+		end)
+		arrow("›", valueArea, UDim2.new(1, -36, 0, 0), function()
+			step(key, 1)
+		end)
 
 		if entry.description then
 			Components.Text({
@@ -206,15 +212,15 @@ function Settings.new(router)
 	end
 
 	for index, category in Config.SettingsCategories do
-		local tab = Components.Button({ Key = Config.SettingsCategoryLabels[category], Height = 36, Centered = true, LayoutOrder = index, Parent = tabsRow, OnActivated = function()
+		local tab = Components.Button({ Key = Config.SettingsCategoryLabels[category], Height = 42, LayoutOrder = index, Parent = tabsRow, OnActivated = function()
 			currentCategory = category
 			for c, b in tabButtons do
 				b.SetFocused(c == category)
 			end
 			rebuild()
 		end })
-		tab.Instance.Size = UDim2.new(1 / #Config.SettingsCategories, -4, 1, 0)
-		tab.Label.TextSize = Theme.Sizes.TextSmall
+		tab.Instance.Size = UDim2.new(1, 0, 0, 42)
+		tab.Label.TextSize = Theme.Sizes.TextBody
 		tab.Label.TextTruncate = Enum.TextTruncate.AtEnd
 		tabButtons[category] = tab
 	end
@@ -237,7 +243,7 @@ function Settings.new(router)
 		UserInputService.InputBegan:Connect(function(input)
 			local selected = GuiService.SelectedObject
 			local key = selected and rows[selected]
-			if not key or key == "language" then
+			if not key then
 				return
 			end
 			if input.KeyCode == Enum.KeyCode.DPadLeft or input.KeyCode == Enum.KeyCode.Left then

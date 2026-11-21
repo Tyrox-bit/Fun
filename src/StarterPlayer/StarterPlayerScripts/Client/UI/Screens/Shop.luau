@@ -1,4 +1,5 @@
--- Shop: tabs (Equipment / Upgrades / Cosmetics) with large cards, Signal Mark balance,
+-- Shop (layout of the concept sheet): tabs, cards with a big symbol, name, the advantages
+-- as short "+" lines and the price. Signal Mark balance top right,
 -- confirmation before every unlock. Works with mouse, touch and gamepad (cards are
 -- selectable buttons, tabs too). No Robux prompts in here except the clearly labelled,
 -- purely cosmetic supporter pass (only shown when its id is configured).
@@ -24,10 +25,10 @@ function Shop.new(router)
 	local app = router.App
 	local player = Players.LocalPlayer
 	local root, column = Components.ScreenRoot("Shop")
-	column.Size = UDim2.new(0, 640, 1, -48)
+	column.Size = UDim2.new(0, 760, 1, -48)
 	local sizeLimit = column:FindFirstChildOfClass("UISizeConstraint")
 	if sizeLimit then
-		sizeLimit.MaxSize = Vector2.new(640, math.huge)
+		sizeLimit.MaxSize = Vector2.new(760, math.huge)
 	end
 	Components.List(column, Theme.Sizes.Gap)
 
@@ -36,8 +37,11 @@ function Shop.new(router)
 	header.Size = UDim2.new(1, 0, 0, 44)
 	header.LayoutOrder = 1
 	header.Parent = column
-	Components.Heading(header, "MENU_SHOP")
-	local balance = Components.Text({ Text = "", Font = Theme.Fonts.Mono, TextSize = Theme.Sizes.TextBody, Color = Theme.Colors.Radio, XAlign = Enum.TextXAlignment.Right, Size = UDim2.new(0.5, 0, 1, 0), Position = UDim2.fromScale(0.5, 0), Parent = header })
+	local heading = Components.Heading(header, "MENU_SHOP")
+	heading.Position = UDim2.fromOffset(34, 0)
+	heading.Size = UDim2.new(0.5, -34, 0, 52)
+	Components.Text({ Text = "🛒", TextSize = 24, Size = UDim2.fromOffset(30, 36), Parent = header })
+	local balance = Components.Text({ Text = "", Font = Theme.Fonts.Bold, TextSize = Theme.Sizes.TextButton, Color = Theme.Colors.Radio, XAlign = Enum.TextXAlignment.Right, Size = UDim2.new(0.5, 0, 1, 0), Position = UDim2.fromScale(0.5, 0), Parent = header })
 
 	local tabsRow = Instance.new("Frame")
 	tabsRow.BackgroundTransparency = 1
@@ -59,7 +63,7 @@ function Shop.new(router)
 	grid.LayoutOrder = 3
 	grid.Parent = column
 	local gridLayout = Instance.new("UIGridLayout")
-	gridLayout.CellSize = UDim2.new(0.5, -6, 0, 132)
+	gridLayout.CellSize = UDim2.new(1 / 3, -6, 0, 236)
 	gridLayout.CellPadding = UDim2.fromOffset(8, 8)
 	gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
 	gridLayout.Parent = grid
@@ -131,22 +135,24 @@ function Shop.new(router)
 		button.Parent = grid
 		Components.Padding(button, 12, 10)
 
+		-- big symbol on a coloured tile
 		local icon = Instance.new("Frame")
-		icon.Size = UDim2.fromOffset(56, 56)
-		icon.BackgroundColor3 = item.color
+		icon.Size = UDim2.new(1, 0, 0, 84)
+		icon.BackgroundColor3 = item.color:Lerp(Theme.Colors.Panel, 0.55)
 		icon.BorderSizePixel = 0
 		icon.Parent = button
-		Components.Text({ Text = item.icon, Font = Theme.Fonts.Mono, TextSize = 14, Color = Theme.Colors.TextBright, XAlign = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), Parent = icon })
+		Components.Corner(icon, 6)
+		Components.Text({ Text = item.emoji or item.icon, Font = Theme.Fonts.Bold, TextSize = if item.emoji then 44 else 18, Color = Theme.Colors.TextBright, XAlign = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1), Parent = icon })
 
-		Components.Text({ Key = item.name, Font = Theme.Fonts.Bold, TextSize = Theme.Sizes.TextBody, Color = Theme.Colors.TextBright, Size = UDim2.new(1, -66, 0, 22), Position = UDim2.fromOffset(66, 0), Wrapped = false, Parent = button })
-		local desc = Components.Text({ Key = item.description, TextSize = 13, Color = Theme.Colors.TextDim, Size = UDim2.new(1, -66, 0, 54), Position = UDim2.fromOffset(66, 22), YAlign = Enum.TextYAlignment.Top, Parent = button })
+		Components.Text({ Key = item.name, Font = Theme.Fonts.Bold, TextSize = Theme.Sizes.TextBody, Color = Theme.Colors.TextBright, Size = UDim2.new(1, 0, 0, 22), Position = UDim2.fromOffset(0, 92), Wrapped = false, Parent = button })
+		local desc = Components.Text({ Key = item.description, TextSize = 14, Color = Theme.Colors.Text, Size = UDim2.new(1, 0, 0, 74), Position = UDim2.fromOffset(0, 116), YAlign = Enum.TextYAlignment.Top, Parent = button })
 		desc.TextTruncate = Enum.TextTruncate.AtEnd
 
 		local actionKey, params
 		if pendingConfirm == itemId then
 			actionKey, params = "SHOP_CONFIRM_YES", nil
 		elseif not owned then
-			actionKey, params = "SHOP_BUY", { price = item.price }
+			actionKey, params = "SHOP_PRICE", { price = item.price }
 		elseif equipped and item.kind ~= "upgrade" then
 			actionKey = "SHOP_UNEQUIP"
 		elseif item.kind == "upgrade" then
@@ -154,7 +160,7 @@ function Shop.new(router)
 		else
 			actionKey = "SHOP_EQUIP"
 		end
-		local action = Components.Text({ Key = actionKey, Params = params, Font = Theme.Fonts.Mono, TextSize = 14, Color = if pendingConfirm == itemId then Theme.Colors.Accent elseif owned then Theme.Colors.Relay else Theme.Colors.Radio, XAlign = Enum.TextXAlignment.Right, Size = UDim2.new(1, 0, 0, 20), Position = UDim2.new(0, 0, 1, -20), Parent = button })
+		local action = Components.Text({ Key = actionKey, Params = params, Font = Theme.Fonts.Bold, TextSize = 16, Color = if pendingConfirm == itemId then Theme.Colors.Accent elseif owned then Theme.Colors.Relay else Theme.Colors.Radio, XAlign = Enum.TextXAlignment.Center, Size = UDim2.new(1, 0, 0, 22), Position = UDim2.new(0, 0, 1, -22), Parent = button })
 		action.Name = "Action"
 
 		button.Activated:Connect(function()
@@ -180,7 +186,7 @@ function Shop.new(router)
 	local tabButtons = {}
 	render = function()
 		local selectedName = GuiService.SelectedObject and GuiService.SelectedObject.Name
-		Localization.Bind(balance, "EXTRAS_BALANCE", { amount = data.balance or 0 })
+		Localization.Bind(balance, "SHOP_BALANCE", { amount = data.balance or 0 })
 		for _, child in grid:GetChildren() do
 			if child:IsA("GuiObject") then
 				child:Destroy()

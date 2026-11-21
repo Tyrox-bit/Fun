@@ -1,4 +1,4 @@
--- InventoryController: the hotbar. Only visible when you carry something.
+-- InventoryController: the hotbar, bottom right, always visible during a round (4 slots).
 --   PC 1-4 = use slot directly · gamepad D-pad right = next slot, Y = use · touch: tap a slot
 
 local Players = game:GetService("Players")
@@ -38,7 +38,7 @@ local function render()
 	local raw = player:GetAttribute("FZ_Items")
 	items = if type(raw) == "string" and raw ~= "" then string.split(raw, ",") else {}
 	local slots = tonumber(player:GetAttribute("FZ_ItemSlots")) or Config.Inventory.Slots
-	bar.Visible = #items > 0 and player:GetAttribute("FZ_InGame") == true
+	bar.Visible = player:GetAttribute("FZ_InGame") == true and not player:GetAttribute("FZ_MonsterMode")
 	selected = math.clamp(selected, 1, math.max(1, #items))
 	local using = player:GetAttribute("FZ_UsingItem")
 	for slot = 1, slots do
@@ -86,15 +86,16 @@ function InventoryController.Init(hudGui: ScreenGui)
 	bar = Instance.new("Frame")
 	bar.Name = "Hotbar"
 	bar.BackgroundTransparency = 1
-	bar.AnchorPoint = Vector2.new(0.5, 1)
-	bar.Position = UDim2.new(0.5, 0, 1, -22)
+	local touch = Components.IsTouchLayout()
+	bar.AnchorPoint = if touch then Vector2.new(0.5, 1) else Vector2.new(1, 1)
+	bar.Position = if touch then UDim2.new(0.5, 0, 1, -22) else UDim2.new(1, -24, 1, -18)
 	bar.Size = UDim2.fromOffset(4 * 76, 68)
 	bar.Visible = false
 	bar.Parent = hudGui
 	local layout = Components.List(bar, 6, true)
-	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.HorizontalAlignment = if touch then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Right
 
-	for _, attribute in { "FZ_Items", "FZ_ItemSlots", "FZ_UsingItem", "FZ_InGame" } do
+	for _, attribute in { "FZ_Items", "FZ_ItemSlots", "FZ_UsingItem", "FZ_InGame", "FZ_MonsterMode" } do
 		player:GetAttributeChangedSignal(attribute):Connect(render)
 	end
 	Localization.Changed:Connect(render)

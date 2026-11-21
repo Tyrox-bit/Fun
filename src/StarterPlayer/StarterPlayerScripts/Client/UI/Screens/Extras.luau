@@ -37,8 +37,20 @@ function Extras.new(router)
 	refreshBalance()
 
 	Components.Spacer(column, 12, 3)
-	Components.Text({ Key = "EXTRAS_CODE_TITLE", Font = Theme.Fonts.Medium, TextSize = Theme.Sizes.TextButton, Color = Theme.Colors.TextBright, LayoutOrder = 4, Parent = column })
-	Components.Text({ Key = "EXTRAS_CODE_HINT", TextSize = Theme.Sizes.TextSmall, Color = Theme.Colors.TextDim, AutoY = true, Size = UDim2.fromScale(1, 0), LayoutOrder = 5, Parent = column })
+	-- codes (concept sheet): ticket + title, one line of help, input with a red send button
+	local titleRow = Instance.new("Frame")
+	titleRow.BackgroundTransparency = 1
+	titleRow.Size = UDim2.new(1, 0, 0, 32)
+	titleRow.LayoutOrder = 4
+	titleRow.Parent = column
+	Components.Text({ Text = "🎟️", TextSize = 24, Size = UDim2.fromOffset(34, 32), Parent = titleRow })
+	Components.Text({ Key = "EXTRAS_CODE_TITLE", Font = Theme.Fonts.Bold, TextSize = Theme.Sizes.TextButton, Color = Theme.Colors.TextBright, Size = UDim2.new(1, -40, 1, 0), Position = UDim2.fromOffset(40, 0), Parent = titleRow })
+	Components.Text({ Key = "EXTRAS_CODE_HINT", TextSize = Theme.Sizes.TextBody, Color = Theme.Colors.Text, AutoY = true, Size = UDim2.fromScale(1, 0), LayoutOrder = 5, Parent = column })
+	local inputRow = Instance.new("Frame")
+	inputRow.BackgroundTransparency = 1
+	inputRow.Size = UDim2.new(1, 0, 0, Theme.Sizes.Button)
+	inputRow.LayoutOrder = 6
+	inputRow.Parent = column
 
 	local box = Instance.new("TextBox")
 	box.Name = "CodeInput"
@@ -52,9 +64,8 @@ function Extras.new(router)
 	box.BackgroundColor3 = Theme.Colors.Panel
 	box.BackgroundTransparency = 0.1
 	box.BorderSizePixel = 0
-	box.Size = UDim2.new(1, 0, 0, Theme.Sizes.Button)
+	box.Size = UDim2.new(1, -(Theme.Sizes.Button + 6), 1, 0)
 	box.TextXAlignment = Enum.TextXAlignment.Left
-	box.LayoutOrder = 6
 	box.Selectable = true
 	Localization.Bind(box, "EXTRAS_CODE_PLACEHOLDER", nil, "PlaceholderText")
 	Components.Padding(box, 16, 0)
@@ -62,7 +73,7 @@ function Extras.new(router)
 	stroke.Color = Theme.Colors.PanelLine
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = box
-	box.Parent = column
+	box.Parent = inputRow
 	box:GetPropertyChangedSignal("Text"):Connect(function()
 		if #box.Text > Config.Codes.MaxLength then
 			box.Text = string.sub(box.Text, 1, Config.Codes.MaxLength)
@@ -105,7 +116,28 @@ function Extras.new(router)
 		end
 	end
 
-	redeemButton = Components.Button({ Key = "EXTRAS_REDEEM", LayoutOrder = 7, Parent = column, OnActivated = redeem })
+	local send = Instance.new("TextButton")
+	send.Name = "Redeem"
+	send.AutoLocalize = false
+	send.Text = "➤"
+	send.Font = Theme.Fonts.Bold
+	send.TextSize = 24
+	send.TextColor3 = Theme.Colors.TextBright
+	send.BackgroundColor3 = Theme.Colors.Accent
+	send.BorderSizePixel = 0
+	send.AnchorPoint = Vector2.new(1, 0)
+	send.Position = UDim2.fromScale(1, 0)
+	send.Size = UDim2.new(0, Theme.Sizes.Button, 1, 0)
+	send.Parent = inputRow
+	Components.Corner(send, 6)
+	send.Activated:Connect(redeem)
+	redeemButton = {
+		SetDisabled = function(disabled: boolean)
+			send.Active = not disabled
+			send.BackgroundTransparency = if disabled then 0.5 else 0
+		end,
+	}
+	Components.Text({ Key = "EXTRAS_CODE_WHERE", TextSize = Theme.Sizes.TextSmall, Color = Theme.Colors.TextDim, AutoY = true, Size = UDim2.fromScale(1, 0), LayoutOrder = 7, Parent = column })
 	box.FocusLost:Connect(function(enterPressed)
 		if enterPressed then
 			redeem()

@@ -345,20 +345,28 @@ local realLighting = dataModel:GetService("Lighting")
 local playerGui = roblox.Instance.new("Folder")
 playerGui.Name = "PlayerGui"
 
+local playerAttributes, attributeSignals = {}, {}
+local function attributeSignal(name)
+	attributeSignals[name] = attributeSignals[name] or newSignal()
+	return attributeSignals[name]
+end
 local localPlayer = setmetatable({
 	Name = "Tester",
 	DisplayName = "Tester",
 	UserId = 1,
 	LocaleId = "de-de",
-	GetAttribute = function()
-		return nil
+	GetAttribute = function(_, name)
+		return playerAttributes[name]
 	end,
-	SetAttribute = function() end,
+	SetAttribute = function(_, name, value)
+		playerAttributes[name] = value
+		attributeSignal(name):Fire()
+	end,
 	CharacterAdded = newSignal(),
 	CharacterRemoving = newSignal(),
 	Character = nil,
-	GetAttributeChangedSignal = function()
-		return newSignal()
+	GetAttributeChangedSignal = function(_, name)
+		return attributeSignal(name)
 	end,
 	WaitForChild = function(_, name)
 		if name == "PlayerGui" then
@@ -708,6 +716,10 @@ local function dumpTree(inst)
 		node.padding = prop(inst, "Padding").Offset
 		node.valign = prop(inst, "VerticalAlignment").Name
 		node.halign = prop(inst, "HorizontalAlignment").Name
+	elseif inst:IsA("UIGridLayout") then
+		local cell, gap = prop(inst, "CellSize"), prop(inst, "CellPadding")
+		node.cell = { cell.X.Scale, cell.X.Offset, cell.Y.Scale, cell.Y.Offset }
+		node.gap = { gap.X.Offset, gap.Y.Offset }
 	elseif inst:IsA("UIGradient") then
 		node.rotation = prop(inst, "Rotation")
 		local tr = prop(inst, "Transparency")
@@ -806,7 +818,7 @@ check("Hud elements", function()
 	exercise(hudGui, false)
 	Hud.CloseDocument()
 end)
-for _, name in { "InventoryController", "HealthController", "PromptController", "RescueController", "AtmosphereController" } do
+for _, name in { "InventoryController", "HealthController", "PromptController", "RescueController", "AtmosphereController", "ObjectiveMarkerController", "MirrorController" } do
 	check("controller " .. name, function()
 		local controller = requireModule(CLIENT.Controllers[name])
 		if controller.Init then
@@ -814,6 +826,18 @@ for _, name in { "InventoryController", "HealthController", "PromptController", 
 		end
 	end)
 end
+-- the in-game HUD (health, stamina, hotbar visible) for the layout preview
+check("hud in game", function()
+	localPlayer:SetAttribute("FZ_InGame", true)
+	localPlayer:SetAttribute("FZ_Items", "bandage,medkit")
+	Hud.SetStamina(0.7, false)
+	Hud.ShowObjective("OBJECTIVE_RELAY_B", true)
+	local health = unwrap(hudGui):FindFirstChild("Health")
+	if health then
+		health.Visible = true -- no character in the harness: show the widget for the preview
+	end
+	export("hud_ingame", hudGui)
+end)
 for _, name in { "DecisionPanel", "PhotoView", "DebugOverlay" } do
 	check("load " .. name, function()
 		requireModule(UI[name])

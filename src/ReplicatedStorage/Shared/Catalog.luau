@@ -14,6 +14,7 @@ Catalog.Items = {
 		price = 1800,
 		name = "ITEM_TECH_NAME",
 		description = "ITEM_TECH_DESC",
+		emoji = "🧰",
 		icon = "TECH",
 		color = Color3.fromRGB(150, 110, 70),
 		effects = { interactHoldMultiplier = 0.6 },
@@ -24,6 +25,7 @@ Catalog.Items = {
 		price = 2400,
 		name = "ITEM_OBSERVER_NAME",
 		description = "ITEM_OBSERVER_DESC",
+		emoji = "🥽",
 		icon = "OBS",
 		color = Color3.fromRGB(90, 150, 100),
 		effects = { nightVision = true, footprints = true },
@@ -34,6 +36,7 @@ Catalog.Items = {
 		price = 1600,
 		name = "ITEM_MEDIC_NAME",
 		description = "ITEM_MEDIC_DESC",
+		emoji = "⛑️",
 		icon = "MED",
 		color = Color3.fromRGB(170, 70, 64),
 		effects = { reviveMultiplier = 0.5, reviveHealth = 60, regenCap = 70, scareDampening = true },
@@ -44,6 +47,7 @@ Catalog.Items = {
 		price = 900,
 		name = "ITEM_FLASHLIGHT_NAME",
 		description = "ITEM_FLASHLIGHT_DESC",
+		emoji = "🔦",
 		icon = "LUX",
 		color = Color3.fromRGB(230, 214, 170),
 		effects = { flashlightRange = 1.35, blindCooldown = 0.7 },
@@ -54,6 +58,7 @@ Catalog.Items = {
 		price = 500,
 		name = "ITEM_SKIN_OLIVE_NAME",
 		description = "ITEM_SKIN_DESC",
+		emoji = "📻",
 		icon = "CH",
 		color = Color3.fromRGB(86, 96, 62),
 	},
@@ -63,6 +68,7 @@ Catalog.Items = {
 		price = 500,
 		name = "ITEM_SKIN_RUST_NAME",
 		description = "ITEM_SKIN_DESC",
+		emoji = "📻",
 		icon = "CH",
 		color = Color3.fromRGB(122, 66, 44),
 	},
@@ -72,15 +78,16 @@ Catalog.Items = {
 		price = 1200,
 		name = "ITEM_SKIN_SIGNAL_NAME",
 		description = "ITEM_SKIN_DESC",
+		emoji = "📻",
 		icon = "CH",
 		color = Color3.fromRGB(176, 52, 40),
 	},
 }
 
 -- Flashlight housings: purely cosmetic beam colour (same range and brightness).
-Catalog.Items.flash_cold = { tab = "cosmetic", kind = "flashlightSkin", price = 400, name = "ITEM_FLASH_COLD_NAME", description = "ITEM_FLASH_DESC", icon = "LUX", color = Color3.fromRGB(200, 225, 255), light = Color3.fromRGB(205, 225, 255) }
-Catalog.Items.flash_amber = { tab = "cosmetic", kind = "flashlightSkin", price = 400, name = "ITEM_FLASH_AMBER_NAME", description = "ITEM_FLASH_DESC", icon = "LUX", color = Color3.fromRGB(255, 190, 110), light = Color3.fromRGB(255, 200, 130) }
-Catalog.Items.flash_red = { tab = "cosmetic", kind = "flashlightSkin", price = 900, name = "ITEM_FLASH_RED_NAME", description = "ITEM_FLASH_DESC", icon = "LUX", color = Color3.fromRGB(200, 60, 50), light = Color3.fromRGB(255, 120, 105) }
+Catalog.Items.flash_cold = { tab = "cosmetic", kind = "flashlightSkin", price = 400, name = "ITEM_FLASH_COLD_NAME", description = "ITEM_FLASH_DESC", emoji = "🔦", icon = "LUX", color = Color3.fromRGB(200, 225, 255), light = Color3.fromRGB(205, 225, 255) }
+Catalog.Items.flash_amber = { tab = "cosmetic", kind = "flashlightSkin", price = 400, name = "ITEM_FLASH_AMBER_NAME", description = "ITEM_FLASH_DESC", emoji = "🔦", icon = "LUX", color = Color3.fromRGB(255, 190, 110), light = Color3.fromRGB(255, 200, 130) }
+Catalog.Items.flash_red = { tab = "cosmetic", kind = "flashlightSkin", price = 900, name = "ITEM_FLASH_RED_NAME", description = "ITEM_FLASH_DESC", emoji = "🔦", icon = "LUX", color = Color3.fromRGB(200, 60, 50), light = Color3.fromRGB(255, 120, 105) }
 
 Catalog.DefaultFlashlight = Color3.fromRGB(255, 236, 206)
 

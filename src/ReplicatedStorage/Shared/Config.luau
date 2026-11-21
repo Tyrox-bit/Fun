@@ -59,7 +59,8 @@ Config.Settings = {
 	volumeMusic = { kind = "int", min = 0, max = 10, default = 6 },
 	volumeUI = { kind = "int", min = 0, max = 10, default = 6 },
 	reduceFlicker = { kind = "bool", default = false },
-	alwaysShowHealth = { kind = "bool", default = false },
+	alwaysShowHealth = { kind = "bool", default = true },
+	objectiveMarker = { kind = "bool", default = true },
 	radioMode = {
 		kind = "enum",
 		values = { "hold", "toggle" },
@@ -69,20 +70,22 @@ Config.Settings = {
 }
 
 -- Display order + localization keys for the settings screen.
-Config.SettingsCategories = { "general", "graphics", "audio", "controls", "accessibility" }
+Config.SettingsCategories = { "general", "graphics", "audio", "controls", "language", "accessibility" }
 Config.SettingsCategoryLabels = {
 	general = "SETTINGS_CAT_GENERAL",
 	graphics = "SETTINGS_CAT_GRAPHICS",
 	audio = "SETTINGS_CAT_AUDIO",
 	controls = "SETTINGS_CAT_CONTROLS",
+	language = "SETTINGS_CAT_LANGUAGE",
 	accessibility = "SETTINGS_CAT_ACCESS",
 }
 
 -- Display order, category + localization keys for the settings screen.
 Config.SettingsOrder = {
-	{ key = "language", category = "general", label = "SETTINGS_LANGUAGE" },
+	{ key = "objectiveMarker", category = "general", label = "SETTINGS_MARKER", description = "SETTINGS_MARKER_DESC" },
 	{ key = "subtitles", category = "general", label = "SETTINGS_SUBTITLES" },
 	{ key = "subtitleSize", category = "general", label = "SETTINGS_SUBTITLE_SIZE" },
+	{ key = "language", category = "language", label = "SETTINGS_LANGUAGE" },
 	{ key = "graphics", category = "graphics", label = "SETTINGS_GRAPHICS", description = "SETTINGS_GRAPHICS_DESC" },
 	{ key = "brightness", category = "graphics", label = "SETTINGS_BRIGHTNESS", description = "SETTINGS_BRIGHTNESS_DESC" },
 	{ key = "cameraEffects", category = "graphics", label = "SETTINGS_CAMERA", description = "SETTINGS_CAMERA_DESC" },
