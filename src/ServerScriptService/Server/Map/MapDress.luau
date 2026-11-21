@@ -262,6 +262,13 @@ local function wallVariant(wall: BasePart, mapId: string): string?
 	return nil
 end
 
+-- rain-soaked outdoor ground and damp mine galleries (Wet* variants: glossy, water film)
+local WET = {
+	relay07 = { Asphalt = "WetAsphalt", Pavement = "WetPavement" },
+	dam03 = { Asphalt = "WetAsphalt", Pavement = "WetPavement" },
+	mine = { Asphalt = "WetAsphalt" },
+}
+
 function MapDress.Surfaces(model: Instance, mapId: string, textures: any)
 	local variants = textures.Variants
 	local function base(name: string?): string?
@@ -290,6 +297,12 @@ function MapDress.Surfaces(model: Instance, mapId: string, textures: any)
 				end
 			elseif name == "Ceiling" and material ~= "Concrete" then
 				variant = FLOOR[material]
+			end
+			local wet = WET[mapId]
+			if wet and wet[material] then
+				variant = wet[material]
+			elseif mapId == "mine" and material == "Ground" and variant == "MineFloor" and part.CFrame.Position.Z < 0 then
+				variant = "WetMineFloor" -- the galleries drip
 			end
 			if variant and base(variant) == material then
 				part.MaterialVariant = "SR_" .. variant
@@ -367,6 +380,276 @@ function MapDress.Grime(model: Instance, seed: number, chance: number?, folderNa
 			end
 		end
 	end
+end
+
+---------------------------------------------------------------------------
+-- EdgeDirt: contact shadow + dirt line along the foot of every wall, and a darker band
+-- under the ceiling (fake ambient occlusion - Roblox has none). A tiling Texture (tag
+-- FZ_Grime, Kind "edge_dirt") on a thin strip just in front of the skirting.
+---------------------------------------------------------------------------
+function MapDress.EdgeDirt(model: Instance, seed: number, folderName: string?)
+	local walls = model:FindFirstChild(folderName or "Walls")
+	if not walls then
+		return 0
+	end
+	local rng = Random.new(seed)
+	local out = folderIn(model, "EdgeDirt")
+	local count = 0
+	for _, wall in walls:GetChildren() do
+		if wall:IsA("BasePart") and wall.Name == "Wall" and wall.Size.Y >= 6 then
+			local size = wall.Size
+			local alongX = size.X >= size.Z
+			local length = if alongX then size.X else size.Z
+			local thickness = if alongX then size.Z else size.X
+			if length >= 3 then
+				local center = wall.CFrame.Position
+				local bottom = center.Y - size.Y / 2
+				local top = center.Y + size.Y / 2
+				for _, side in { -1, 1 } do
+					local normal = if alongX then Vector3.new(0, 0, side) else Vector3.new(side, 0, 0)
+					local function band(height: number, y: number, flip: boolean, transparency: number)
+						local pos = Vector3.new(center.X, y, center.Z) + normal * (thickness / 2 + 0.18)
+						local cf = CFrame.lookAt(pos, pos + normal)
+						if flip then
+							cf *= CFrame.Angles(0, 0, math.pi)
+						end
+						local holder = part(out, "EdgeDirt", Vector3.new(length, height, 0.05), cf, Color3.new(1, 1, 1), Enum.Material.SmoothPlastic)
+						holder.Transparency = 1
+						local texture = Instance.new("Texture")
+						texture.Face = Enum.NormalId.Front
+						texture.Texture = ""
+						texture.StudsPerTileU = 9
+						texture.StudsPerTileV = height
+						texture.OffsetStudsU = rng:NextNumber(0, 9)
+						texture.Transparency = transparency
+						texture:SetAttribute("Kind", "edge_dirt")
+						texture.Parent = holder
+						CollectionService:AddTag(texture, "FZ_Grime")
+						count += 1
+					end
+					band(2.6, bottom + 1.3, false, 0.05)
+					if size.Y <= 16 then
+						band(2.2, top - 1.1, true, 0.4)
+					end
+				end
+			end
+		end
+	end
+	return count
+end
+
+---------------------------------------------------------------------------
+-- Pipes: painted pipe runs with wall brackets high up along concrete walls, ending in
+-- elbows into the wall. Placed only where nothing else is (lamps, signs, beams, doors).
+---------------------------------------------------------------------------
+local function aabb(p: BasePart): (Vector3, Vector3)
+	local cf, s = p.CFrame, p.Size
+	local r = cf - cf.Position
+	local ex = Vector3.new(
+		math.abs(r.XVector.X) * s.X + math.abs(r.YVector.X) * s.Y + math.abs(r.ZVector.X) * s.Z,
+		math.abs(r.XVector.Y) * s.X + math.abs(r.YVector.Y) * s.Y + math.abs(r.ZVector.Y) * s.Z,
+		math.abs(r.XVector.Z) * s.X + math.abs(r.YVector.Z) * s.Y + math.abs(r.ZVector.Z) * s.Z
+	) / 2
+	return cf.Position - ex, cf.Position + ex
+end
+
+local function overlaps(aMin: Vector3, aMax: Vector3, bMin: Vector3, bMax: Vector3): boolean
+	return aMin.X < bMax.X and aMax.X > bMin.X and aMin.Y < bMax.Y and aMax.Y > bMin.Y and aMin.Z < bMax.Z and aMax.Z > bMin.Z
+end
+
+export type PipeStyle = { colors: { Color3 }, chance: number?, materials: { Enum.Material }?, variant: string? }
+
+function MapDress.Pipes(model: Instance, seed: number, style: PipeStyle, folderName: string?)
+	local walls = model:FindFirstChild(folderName or "Walls")
+	if not walls then
+		return 0
+	end
+	local rng = Random.new(seed)
+	local out = folderIn(model, "Pipes")
+	-- obstacles: everything visible except trim/dirt/the walls the pipes hang on
+	local skip = { [walls] = true }
+	for _, name in { "WallTrim", "EdgeDirt", "Grime", "Pipes", "Atmosphere", "Puddles" } do
+		local f = model:FindFirstChild(name)
+		if f then
+			skip[f] = true
+		end
+	end
+	local boxes = {}
+	local function collect(parent: Instance)
+		for _, child in parent:GetChildren() do
+			if not skip[child] then
+				if child:IsA("BasePart") and child.Transparency < 0.95 then
+					local lo, hi = aabb(child)
+					table.insert(boxes, { lo, hi })
+				end
+				collect(child)
+			end
+		end
+	end
+	collect(model)
+	-- other walls block too (corners, crossing walls)
+	local wallBoxes = {}
+	for _, wall in walls:GetChildren() do
+		if wall:IsA("BasePart") then
+			local lo, hi = aabb(wall)
+			table.insert(wallBoxes, { lo, hi, wall })
+		end
+	end
+	local materials = style.materials or { Enum.Material.Concrete }
+	local count = 0
+	for _, wall in walls:GetChildren() do
+		if wall:IsA("BasePart") and wall.Name == "Wall" and table.find(materials, wall.Material) and wall.Size.Y >= 10 and wall.Size.Y <= 18 and rng:NextNumber() < (style.chance or 0.3) then
+			local size = wall.Size
+			local alongX = size.X >= size.Z
+			local length = if alongX then size.X else size.Z
+			local thickness = if alongX then size.Z else size.X
+			if length >= 10 then
+				local center = wall.CFrame.Position
+				local side = if rng:NextNumber() < 0.5 then -1 else 1
+				local normal = if alongX then Vector3.new(0, 0, side) else Vector3.new(side, 0, 0)
+				local axis = if alongX then Vector3.xAxis else Vector3.zAxis
+				local runs = if rng:NextNumber() < 0.45 then 2 else 1
+				local color = style.colors[rng:NextInteger(1, #style.colors)]
+				for run = 1, runs do
+					local radius = if run == 1 then 0.36 else 0.22
+					local y = center.Y + size.Y / 2 - 1.5 - (run - 1) * 1.1
+					local off = thickness / 2 + 0.45 + radius
+					local base = Vector3.new(center.X, y, center.Z) + normal * off
+					-- free 1-stud slots along the wall
+					local free = {}
+					local n = math.floor(length)
+					for i = 0, n - 1 do
+						local t = -length / 2 + i + 0.5
+						local p = base + axis * t
+						local lo = p - Vector3.new(0.5, radius + 0.15, 0.5)
+						local hi = p + Vector3.new(0.5, radius + 0.15, 0.5)
+						-- the whole depth from the wall face to the pipe must be clear (brackets)
+						local wallSide = p - normal * (off - thickness / 2 - 0.02)
+						lo = Vector3.new(math.min(lo.X, wallSide.X), lo.Y, math.min(lo.Z, wallSide.Z))
+						hi = Vector3.new(math.max(hi.X, wallSide.X), hi.Y, math.max(hi.Z, wallSide.Z))
+						local ok = true
+						for _, b in boxes do
+							if overlaps(lo, hi, b[1], b[2]) then
+								ok = false
+								break
+							end
+						end
+						if ok then
+							for _, b in wallBoxes do
+								if b[3] ~= wall and overlaps(lo, hi, b[1], b[2]) then
+									ok = false
+									break
+								end
+							end
+						end
+						free[i] = ok
+					end
+					local i = 0
+					while i < n do
+						if free[i] then
+							local j = i
+							while j + 1 < n and free[j + 1] do
+								j += 1
+							end
+							local spanLength = j - i + 1 - 0.6
+							if spanLength >= 6 then
+								local mid = base + axis * (-length / 2 + (i + j + 1) / 2)
+								local pipe = part(out, "Pipe", Vector3.new(spanLength, radius * 2, radius * 2), CFrame.lookAt(mid, mid + axis) * CFrame.Angles(0, math.rad(90), 0), color, Enum.Material.Metal)
+								pipe.Shape = Enum.PartType.Cylinder
+								pipe.CastShadow = true
+								if style.variant then
+									pipe.MaterialVariant = style.variant
+								end
+								-- elbows into the wall at both ends + flanges
+								for _, sign in { -1, 1 } do
+									local endPoint = mid + axis * sign * (spanLength / 2 - radius)
+									local depth = off - thickness / 2 + 0.1
+									local into = endPoint - normal * (depth / 2)
+									local elbow = part(out, "PipeElbow", Vector3.new(depth, radius * 2, radius * 2), CFrame.lookAt(into, into + normal) * CFrame.Angles(0, math.rad(90), 0), color, Enum.Material.Metal)
+									elbow.Shape = Enum.PartType.Cylinder
+									elbow.CastShadow = true
+									local flangeAt = endPoint - normal * (depth - 0.12)
+									local flange = part(out, "PipeFlange", Vector3.new(0.14, radius * 2 + 0.3, radius * 2 + 0.3), CFrame.lookAt(flangeAt, flangeAt + normal) * CFrame.Angles(0, math.rad(90), 0), color:Lerp(Color3.new(0, 0, 0), 0.35), Enum.Material.Metal)
+									flange.Shape = Enum.PartType.Cylinder
+								end
+								-- brackets every ~5 studs
+								local brackets = math.max(2, math.floor(spanLength / 5))
+								for k = 1, brackets - 1 do
+									local at = mid + axis * (-spanLength / 2 + spanLength * k / brackets)
+									local depth = off - thickness / 2
+									local bracketAt = at - normal * (depth / 2)
+									local bracketSize = if alongX then Vector3.new(0.22, radius * 2 + 0.25, depth) else Vector3.new(depth, radius * 2 + 0.25, 0.22)
+									local bracket = part(out, "PipeBracket", bracketSize, CFrame.new(bracketAt), Color3.fromRGB(48, 48, 46), Enum.Material.Metal)
+									bracket.CastShadow = true
+								end
+								count += 1
+							end
+							i = j + 1
+						else
+							i += 1
+						end
+					end
+				end
+			end
+		end
+	end
+	return count
+end
+
+---------------------------------------------------------------------------
+-- Mirror: framed glass tagged FZ_Mirror; MirrorController (client) renders the real
+-- reflection. Fallback without it: dark glass with a faint reflectance.
+---------------------------------------------------------------------------
+export type MirrorStyle = { frame: Color3?, frameMaterial: Enum.Material?, scare: boolean?, basin: boolean?, depth: number? }
+
+-- `face`: the point on the wall surface behind the mirror's centre; `normal`: into the room.
+-- The frame is a shallow cabinet (default 0.4 deep, clears dado rails and skirting).
+function MapDress.Mirror(model: Instance, face: Vector3, normal: Vector3, width: number, height: number, style: MirrorStyle?)
+	local s = style or {}
+	local out = folderIn(model, "Mirrors")
+	local depth = s.depth or 0.4
+	local frameAt = face + normal * (depth / 2)
+	local frame = part(out, "MirrorFrame", Vector3.new(width + 0.36, height + 0.36, depth), CFrame.lookAt(frameAt, frameAt + normal), s.frame or Color3.fromRGB(60, 58, 54), s.frameMaterial or Enum.Material.Metal)
+	frame.CastShadow = true
+	local glassAt = face + normal * (depth + 0.02)
+	local glass = part(out, "Mirror", Vector3.new(width, height, 0.04), CFrame.lookAt(glassAt, glassAt + normal), Color3.fromRGB(46, 50, 52), Enum.Material.Glass)
+	glass.Reflectance = 0.12
+	glass:SetAttribute("Scare", s.scare == true)
+	CollectionService:AddTag(glass, "FZ_Mirror")
+	local center = face
+	if s.basin then
+		local basinAt = Vector3.new(face.X, face.Y - height / 2 - 0.9, face.Z) + normal * 0.8
+		local basin = part(out, "Washbasin", Vector3.new(2.6, 0.7, 1.6), CFrame.lookAt(basinAt, basinAt + normal), Color3.fromRGB(214, 212, 204), Enum.Material.SmoothPlastic)
+		basin.CanCollide = true
+		basin.CastShadow = true
+		local bowlAt = basinAt + Vector3.new(0, 0.33, 0)
+		local bowl = part(out, "BasinBowl", Vector3.new(2.0, 0.06, 1.1), CFrame.lookAt(bowlAt, bowlAt + normal), Color3.fromRGB(140, 140, 134), Enum.Material.SmoothPlastic)
+		bowl.Reflectance = 0.05
+		local tapAt = basinAt + Vector3.new(0, 0.6, 0) - normal * 0.55
+		local tap = part(out, "Tap", Vector3.new(0.18, 0.5, 0.18), CFrame.new(tapAt), Color3.fromRGB(150, 150, 148), Enum.Material.Metal)
+		tap.CastShadow = true
+		local spoutAt = tapAt + Vector3.new(0, 0.2, 0) + normal * 0.2
+		part(out, "Spout", Vector3.new(0.12, 0.12, 0.45), CFrame.lookAt(spoutAt, spoutAt + normal), Color3.fromRGB(150, 150, 148), Enum.Material.Metal)
+		-- the pipe under it, into the wall
+		local drainAt = Vector3.new(face.X, basinAt.Y - 0.9, face.Z) + normal * 0.5
+		local drain = part(out, "Drain", Vector3.new(1.2, 0.25, 0.25), CFrame.new(drainAt), Color3.fromRGB(120, 120, 116), Enum.Material.Metal)
+		drain.Shape = Enum.PartType.Cylinder
+		drain.CFrame = CFrame.new(drainAt) * CFrame.Angles(0, 0, math.rad(90))
+	end
+	-- no grime decal on (or in front of) the glass
+	local grime = model:FindFirstChild("Grime")
+	if grime then
+		for _, holder in grime:GetChildren() do
+			if holder:IsA("BasePart") then
+				local offset = holder.CFrame.Position - center
+				local inPlane = offset - normal * offset:Dot(normal)
+				if math.abs(offset:Dot(normal)) < 0.6 and math.abs(inPlane.Y) < (height + holder.Size.Y) / 2 and (inPlane - Vector3.new(0, inPlane.Y, 0)).Magnitude < (width + holder.Size.X) / 2 then
+					holder:Destroy()
+				end
+			end
+		end
+	end
+	return glass
 end
 
 ---------------------------------------------------------------------------

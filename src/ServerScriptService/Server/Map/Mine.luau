@@ -413,6 +413,8 @@ local function build()
 	end
 	MapDress.Surfaces(model, "mine", Textures)
 	MapDress.Grime(model, 505, 0.45)
+	MapDress.EdgeDirt(model, 506)
+	MapDress.Pipes(model, 507, { colors = { Color3.fromRGB(92, 96, 90), Color3.fromRGB(64, 78, 60), Color3.fromRGB(128, 70, 38) }, chance = 0.3, variant = "SR_DoorMetal" })
 	return kit.finish()
 end
 

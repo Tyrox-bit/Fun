@@ -582,5 +582,66 @@
    "normal",
    "roughness"
   ]
+ },
+ "WetAsphalt": {
+  "base": "Asphalt",
+  "override": false,
+  "source": "worn_asphalt",
+  "name": "Worn Asphalt",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "studsPerTile": 7.1,
+  "maps": [
+   "color",
+   "normal",
+   "roughness"
+  ]
+ },
+ "WetPavement": {
+  "base": "Pavement",
+  "override": false,
+  "source": "concrete_pavement",
+  "name": "Concrete Pavement",
+  "authors": [
+   "Charlotte Baglioni"
+  ],
+  "studsPerTile": 6.4,
+  "maps": [
+   "color",
+   "normal",
+   "roughness"
+  ]
+ },
+ "WetConcrete": {
+  "base": "Concrete",
+  "override": false,
+  "source": "concrete_floor_worn_001",
+  "name": "Concrete Floor Worn 001",
+  "authors": [
+   "Dimitrios Savva",
+   "Rico Cilliers"
+  ],
+  "studsPerTile": 10.7,
+  "maps": [
+   "color",
+   "normal",
+   "roughness"
+  ]
+ },
+ "WetMineFloor": {
+  "base": "Ground",
+  "override": false,
+  "source": "rocky_trail",
+  "name": "Rocky Trail",
+  "authors": [
+   "Amal Kumar"
+  ],
+  "studsPerTile": 7.1,
+  "maps": [
+   "color",
+   "normal",
+   "roughness"
+  ]
  }
 }

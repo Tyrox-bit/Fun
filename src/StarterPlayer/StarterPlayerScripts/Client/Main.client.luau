@@ -45,6 +45,7 @@ local InventoryController = require(Controllers.InventoryController)
 local PromptController = require(Controllers.PromptController)
 local RescueController = require(Controllers.RescueController)
 local AtmosphereController = require(Controllers.AtmosphereController)
+local MirrorController = require(Controllers.MirrorController)
 local DecisionPanel = require(UI.DecisionPanel)
 
 local Components = require(UI.Components)
@@ -265,6 +266,7 @@ end
 
 GraphicsController.Init(SettingsController)
 AtmosphereController.Init(SettingsController)
+MirrorController.Init(SettingsController, AudioController)
 WorldTextController.Init()
 Hud.Init(hudGui, SettingsController, InputController, {
 	onOpen = function()

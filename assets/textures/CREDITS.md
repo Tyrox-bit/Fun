@@ -43,3 +43,7 @@ free for any use, including commercial, no attribution required. Credited anyway
 | ChapelFloor | [Monastery Stone Floor](https://polyhaven.com/a/monastery_stone_floor) | Amal Kumar |
 | Rubble | [Rubble](https://polyhaven.com/a/rubble) | Amal Kumar |
 | MineFloor | [Rocky Trail](https://polyhaven.com/a/rocky_trail) | Amal Kumar |
+| WetAsphalt | [Worn Asphalt](https://polyhaven.com/a/worn_asphalt) | Amal Kumar |
+| WetPavement | [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) | Charlotte Baglioni |
+| WetConcrete | [Concrete Floor Worn 001](https://polyhaven.com/a/concrete_floor_worn_001) | Dimitrios Savva, Rico Cilliers |
+| WetMineFloor | [Rocky Trail](https://polyhaven.com/a/rocky_trail) | Amal Kumar |

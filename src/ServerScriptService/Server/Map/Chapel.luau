@@ -423,6 +423,9 @@ local function build()
 	MapDress.Flicker(model, 0.2, 44)
 	MapDress.Surfaces(model, "church", Textures)
 	MapDress.Grime(model, 404, 0.45)
+	MapDress.Mirror(model, Vector3.new(22, 5.2, -10.5), Vector3.new(0, 0, -1), 2.0, 3.0, { scare = true, depth = 0.25, frame = Color3.fromRGB(58, 40, 28), frameMaterial = Enum.Material.Wood })
+	MapDress.EdgeDirt(model, 405)
+	MapDress.Pipes(model, 406, { colors = { Color3.fromRGB(90, 92, 88), Color3.fromRGB(110, 60, 40) }, chance = 0.25, variant = "SR_DoorMetal" })
 	return kit.finish()
 end
 

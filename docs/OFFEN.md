@@ -79,3 +79,12 @@ Legende: ✅ eingebaut · 🟡 teilweise · ⬜ offen · 👤 braucht dich (Asse
 - 👤 In Studio testen und Output-Meldungen schicken
 - 👤 Sounds/Badges/Gamepass/Places anlegen, Voice-Chat aktivieren, Altersfreigabe-Fragebogen
 - 👤 Name: SILENT RELAY oder SILENT RELAY?
+
+## Spiegel, Rohre, nasse Böden (neu, ungetestet in Studio)
+
+- **Spiegel** (`MirrorController`, `MapDress.Mirror`): echte Spiegelung über ViewportFrame. Projektion rechnerisch
+  geprüft (tools-unabhängig), aber nie in Studio gesehen. Bekannte Grenzen: im Spiegel kein Punktlicht/keine Schatten
+  (ViewportFrame-Beleuchtung ist flach, die Helligkeit kommt über LightInfluence vom echten Raum), Schrift erscheint
+  nicht spiegelverkehrt. Standorte: Relais 07 Quartiere (mit Waschbecken), Damm-Schlafsaal, Sakristei.
+- **Rohre** (`MapDress.Pipes`): automatisch an Betonwänden, mit Kollisionsprüfung gegen alles Sichtbare.
+- **Nasse Böden**: Asphalt/Pflaster draußen (Relais 07, Damm, Mine), Stollenböden in der Mine.

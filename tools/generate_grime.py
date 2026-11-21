@@ -129,7 +129,33 @@ def tally() -> None:
     save("tally", (215, 210, 196), alpha * (0.55 + 0.45 * rough))
 
 
+def edge_dirt() -> None:
+    # Contact shadow + dirt line where walls meet the floor (and, flipped, the ceiling).
+    # Tiles seamlessly left/right: MapDress.EdgeDirt puts it on long wall strips.
+    w, h = N, N // 2
+    x = np.linspace(0, 2 * np.pi, w, endpoint=False)[None, :]
+    y = np.linspace(1, 0, h)[:, None]  # 1 at the top row of the image, 0 at the bottom
+    local = np.random.default_rng(77)
+    wave = np.zeros((1, w), np.float32)
+    for k in range(1, 24):
+        wave += np.sin(k * x + local.uniform(0, 6.28)) * local.uniform(0.2, 1.0) / k ** 0.9
+    wave = (wave - wave.min()) / (wave.max() - wave.min())
+    grain = np.zeros((h, w), np.float32)
+    for k in range(4, 90, 3):
+        grain += np.sin(k * x + local.uniform(0, 6.28) + y * local.uniform(-30, 30)) / k ** 0.5
+    grain = (grain - grain.min()) / (grain.max() - grain.min())
+    reach = 0.35 + 0.45 * wave  # how far up the dirt creeps
+    shadow = np.clip(1 - y / 0.22, 0, 1) ** 1.6 * 0.75  # tight contact shadow
+    dirt = np.clip(1 - y / reach, 0, 1) ** 1.8 * (0.35 + 0.4 * grain)
+    alpha = np.clip(shadow + dirt, 0, 0.92)
+    rgba = np.zeros((h, w, 4), np.uint8)
+    rgba[..., 0], rgba[..., 1], rgba[..., 2] = 22, 19, 16
+    rgba[..., 3] = (alpha * 255).astype(np.uint8)
+    Image.fromarray(rgba, "RGBA").save(OUT / "edge_dirt.png", optimize=True)
+    print("edge_dirt")
+
+
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    for fn in (water_stain, rust_streak, mould, soot, cracks, tally):
+    for fn in (water_stain, rust_streak, mould, soot, cracks, tally, edge_dirt):
         fn()

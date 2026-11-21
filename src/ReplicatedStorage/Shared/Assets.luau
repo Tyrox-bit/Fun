@@ -51,6 +51,10 @@ return {
 		ChapelFloor = { color = "", normal = "", roughness = "" },
 		Rubble = { color = "", normal = "", roughness = "" },
 		MineFloor = { color = "", normal = "", roughness = "" },
+		WetAsphalt = { color = "", normal = "", roughness = "" },
+		WetPavement = { color = "", normal = "", roughness = "" },
+		WetConcrete = { color = "", normal = "", roughness = "" },
+		WetMineFloor = { color = "", normal = "", roughness = "" },
 	},
 	-- Grime decals (assets/textures/Grime/*.png), same procedure.
 	Grime = {
@@ -60,6 +64,7 @@ return {
 		soot = "",
 		cracks = "",
 		tally = "",
+		edge_dirt = "",
 	},
 	Sounds = {
 		creature_breath_deep_1 = "",

@@ -1394,6 +1394,9 @@ function Map.Build(): Model
 	MapDress.Flicker(root, 0.12, 7)
 	MapDress.Surfaces(root, "relay07", Textures)
 	MapDress.Grime(root, 707, 0.45)
+	MapDress.Mirror(root, Vector3.new(99.5, 5.0, -46), Vector3.new(-1, 0, 0), 2.4, 3.2, { basin = true, scare = true })
+	MapDress.EdgeDirt(root, 708)
+	MapDress.Pipes(root, 709, { colors = { Color3.fromRGB(88, 98, 86), Color3.fromRGB(120, 54, 42), Color3.fromRGB(168, 158, 128) }, chance = 0.3, variant = "SR_DoorMetal" })
 	root:SetAttribute("FZ_Builder", "RelayStation07")
 	root.Parent = workspace
 	if not Map.SkipTerrain then

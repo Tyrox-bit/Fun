@@ -1,6 +1,6 @@
 # Realistische Texturen (Foto-Scans)
 
-Das Spiel bringt **38 fotorealistische PBR-Texturen** und **6 Schmutz-Decals** mit (`assets/textures/`):
+Das Spiel bringt **42 fotorealistische PBR-Texturen** und **7 Schmutz-Bilder** mit (`assets/textures/`):
 echte Foto-Scans von Poly Haven, Lizenz **CC0** – frei für dein Spiel, auch kommerziell (Credits: `assets/textures/CREDITS.md`).
 Die Decals erzeugt `tools/generate_grime.py` selbst (100 % eigen).
 
@@ -23,9 +23,13 @@ Waldboden, flechtiger Stein (Grabsteine), Marmor (Altar), Schlamm.
 | Bark / Timber / DarkWood | Kiefernrinde, grobes Holz, dunkles Holz | Bäume, Grubenausbau, Kirchenbänke |
 | OldFloor / ChapelFloor | alte Dielen, Klostersteinboden | Sakristei, Kirchenschiff |
 | Rubble / MineFloor | Schutt, steiniger Pfad | Geröll, Stollenboden |
+| WetAsphalt / WetPavement / WetConcrete / WetMineFloor | nasse Versionen (dunkler, glänzend, Wasserfilm in Senken) | Höfe im Regen, tropfende Stollen – Lampen spiegeln sich echt darin |
 
 **Schmutz-Decals** (`MapDress.Grime`, ~20 pro Karte): Wasserläufe unter der Decke, Rostfahnen, Schimmel in Ecken,
 Ruß, Risse, eingeritzte Strichlisten.
+
+**Schmutzkanten** (`MapDress.EdgeDirt`): Kontaktschatten + Dreckrand am Fuß jeder Wand und ein dunkler Streifen
+unter der Decke (unechte Umgebungsverdeckung – die hat Roblox nicht).
 
 Jede Textur hat Farbe, Relief (Normal Map), Rauheit (Riffelblech auch Metall). Roblox legt sie als **MaterialVariant**
 über die Teile – auf allen vier Karten auf einen Schlag.
@@ -33,7 +37,7 @@ Jede Textur hat Farbe, Relief (Normal Map), Rauheit (Riffelblech auch Metall). R
 ## Warum du einmal hochladen musst
 
 Roblox zeigt nur Bilder, die in einem Roblox-Account liegen – Skripte dürfen keine Bilder aus dem Internet
-laden. Deshalb müssen die 121 Bilder einmal in **deinen** Account. Zwei Wege:
+laden. Deshalb müssen die 134 Bilder einmal in **deinen** Account. Zwei Wege:
 
 ### Weg A – ich mache alles (empfohlen)
 

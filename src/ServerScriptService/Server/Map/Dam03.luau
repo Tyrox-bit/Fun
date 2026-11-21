@@ -492,6 +492,9 @@ local function build()
 
 	MapDress.Surfaces(model, "dam03", Textures)
 	MapDress.Grime(model, 303, 0.45)
+	MapDress.Mirror(model, Vector3.new(-50.5, 5.0, 84.6), Vector3.new(-1, 0, 0), 2.2, 3.0, { scare = true })
+	MapDress.EdgeDirt(model, 304)
+	MapDress.Pipes(model, 305, { colors = { Color3.fromRGB(96, 100, 104), Color3.fromRGB(52, 70, 96), Color3.fromRGB(130, 42, 34) }, chance = 0.35, variant = "SR_DoorMetal" })
 	return kit.finish()
 end
 

@@ -44,9 +44,13 @@ Textures.Variants = {
 	ChapelFloor = { base = "Slate", override = false, studsPerTile = 6.4, pattern = "Regular", maps = { "color", "normal", "roughness" }, source = "monastery_stone_floor" },
 	Rubble = { base = "Slate", override = false, studsPerTile = 7.1, pattern = "Organic", maps = { "color", "normal", "roughness" }, source = "rubble" },
 	MineFloor = { base = "Ground", override = false, studsPerTile = 7.1, pattern = "Organic", maps = { "color", "normal", "roughness" }, source = "rocky_trail" },
+	WetAsphalt = { base = "Asphalt", override = false, studsPerTile = 7.1, pattern = "Organic", maps = { "color", "normal", "roughness" }, source = "worn_asphalt", wet = true },
+	WetPavement = { base = "Pavement", override = false, studsPerTile = 6.4, pattern = "Organic", maps = { "color", "normal", "roughness" }, source = "concrete_pavement", wet = true },
+	WetConcrete = { base = "Concrete", override = false, studsPerTile = 10.7, pattern = "Organic", maps = { "color", "normal", "roughness" }, source = "concrete_floor_worn_001", wet = true },
+	WetMineFloor = { base = "Ground", override = false, studsPerTile = 7.1, pattern = "Organic", maps = { "color", "normal", "roughness" }, source = "rocky_trail", wet = true },
 }
 
 -- Grime decals (tools/generate_grime.py), placed on walls by MapDress.Grime.
-Textures.Grime = { "water_stain", "rust_streak", "mould", "soot", "cracks", "tally" }
+Textures.Grime = { "water_stain", "rust_streak", "mould", "soot", "cracks", "tally", "edge_dirt" }
 
 return Textures

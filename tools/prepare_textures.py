@@ -71,6 +71,12 @@ VARIANTS = {
     "ChapelFloor": ("Slate", "monastery_stone_floor", False),
     "Rubble": ("Slate", "rubble", False),
     "MineFloor": ("Ground", "rocky_trail", False),
+    # wet versions (rain-soaked yards, damp mine galleries): darker, glossy, water in the
+    # low spots - lamps and the sky show up as real specular reflections in Future lighting
+    "WetAsphalt": ("Asphalt", "worn_asphalt", False),
+    "WetPavement": ("Pavement", "concrete_pavement", False),
+    "WetConcrete": ("Concrete", "concrete_floor_worn_001", False),
+    "WetMineFloor": ("Ground", "rocky_trail", False),
 }
 PICK = {name: v[1] for name, v in VARIANTS.items()}
 # share of the original colour kept in the colour map (0 = pure detail map)
@@ -108,7 +114,7 @@ def download() -> None:
 
 def process() -> None:
     import numpy as np
-    from PIL import Image
+    from PIL import Image, ImageFilter
 
     luma = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
     OUT.mkdir(parents=True, exist_ok=True)
@@ -134,9 +140,26 @@ def process() -> None:
         color = np.clip(color * (0.78 / max(mean, 1e-3)), 0, 1)
         k = CONTRAST.get(material, 1.0)
         color = np.clip(0.78 + (color - 0.78) * k, 0, 1)
+        wet = material.startswith("Wet")
+        rough_map = np.asarray(load("rough.jpg", "L"), dtype=np.float32) / 255
+        normal_map = np.asarray(load("nor.jpg", "RGB"), dtype=np.float32) / 255
+        if wet:
+            # water collects in the low spots (dark in the AO / colour map): there the surface
+            # is a mirror-smooth film, the rest is damp and much glossier than dry
+            low = (color * luma).sum(-1)
+            if (raw / "ao.jpg").exists():
+                low = low * 0.5 + (np.asarray(load("ao.jpg", "L"), dtype=np.float32) / 255) * 0.5
+            film = np.clip((np.quantile(low, 0.35) - low) * 9, 0, 1)
+            film = np.asarray(Image.fromarray((film * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(3)), np.float32) / 255
+            color = np.clip(color * (0.62 - 0.12 * film[..., None]), 0, 1)
+            lum = (color * luma).sum(-1, keepdims=True)
+            color = np.clip(lum + 1.25 * (color - lum), 0, 1)  # wet surfaces look more saturated
+            rough_map = np.clip(0.06 + rough_map * 0.38, 0, 1) * (1 - film) + 0.02 * film
+            flat = np.array([0.5, 0.5, 1.0], dtype=np.float32)
+            normal_map = normal_map * (1 - 0.45 - 0.5 * film[..., None]) + flat * (0.45 + 0.5 * film[..., None])
         Image.fromarray((color * 255 + 0.5).astype(np.uint8)).save(out / "color.jpg", quality=90, optimize=True)
-        load("nor.jpg", "RGB").save(out / "normal.jpg", quality=92, optimize=True)
-        load("rough.jpg", "L").save(out / "roughness.jpg", quality=90, optimize=True)
+        Image.fromarray((normal_map * 255 + 0.5).astype(np.uint8)).save(out / "normal.jpg", quality=92, optimize=True)
+        Image.fromarray((rough_map * 255 + 0.5).astype(np.uint8)).save(out / "roughness.jpg", quality=90, optimize=True)
         maps = ["color", "normal", "roughness"]
         if (raw / "metal.jpg").exists():
             load("metal.jpg", "L").save(out / "metalness.jpg", quality=90, optimize=True)
