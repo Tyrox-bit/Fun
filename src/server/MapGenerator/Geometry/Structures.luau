@@ -142,7 +142,7 @@ function Structures.hallRing(ctx, room, ringWidth: number?)
 	-- staircase along the inner edge of the west ring, rising towards north
 	local sw = 5
 	local sx = ix0 + rw + sw / 2
-	local sz0 = iz1 - 1
+	local sz0 = iz1 - 4 -- foot of the stair, with an approach area in front of it
 	local sz1 = iz0 + rw
 	-- flight() rises towards +Z, so build it in a frame rotated 180 degrees around Y
 	local fb = b:sub("Staircase", CFrame.new(sx, 0, (sz0 + sz1) / 2) * CFrame.Angles(0, math.pi, 0))
@@ -162,7 +162,10 @@ function Structures.hallRing(ctx, room, ringWidth: number?)
 		nil, { transparency = 1, name = "RailBarrier" })
 	room.catwalkY = y
 	room.ring = { ix0 = ix0, ix1 = ix1, iz0 = iz0, iz1 = iz1, rw = rw }
-	return { { x0 = sx - sw / 2 - 1, x1 = sx + sw / 2 + 1, z0 = sz1 - 1, z1 = sz0 + 1 } }
+	return {
+		{ x0 = sx - sw / 2 - 1, x1 = sx + sw / 2 + 1, z0 = sz1 - 1, z1 = sz0 + 1 },
+		{ x0 = sx - sw / 2 - 1, x1 = sx + sw / 2 + 3, z0 = sz0, z1 = iz1 }, -- approach area
+	}
 end
 
 -- Curved corridor piece: path between N socket (x index 1) and W socket (z index 1)

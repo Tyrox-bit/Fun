@@ -237,13 +237,21 @@ function RoomCanvas:mount(name: string, opts)
 		return nil
 	end
 	local h = opts.height or def.mount or 5
+	-- keep wall items below the ceiling of this room's ground storey
+	h = math.min(h, self.groundCeil - 0.4 - def.size.Y / 2)
 	local y0, y1 = h - def.size.Y / 2, h + def.size.Y / 2
+	local wanted = opts.width or def.size.X
 	for _ = 1, opts.tries or 20 do
 		local side = opts.side or SIDES[self.rng:int(1, 4)]
-		local half = self:wallLength(side) / 2 - def.size.X / 2 - 0.3
-		if half >= 0 then
+		-- variable width items (painted signs) shrink to fit short walls
+		local sizeX = math.min(wanted, self:wallLength(side) - 2)
+		if opts.width then
+			opts.width = sizeX
+		end
+		local half = self:wallLength(side) / 2 - sizeX / 2 - 0.3
+		if half >= 0 and sizeX > 1 then
 			local along = opts.along or self.rng:range(-half, half)
-			local a, b = along - def.size.X / 2 - 0.2, along + def.size.X / 2 + 0.2
+			local a, b = along - sizeX / 2 - 0.2, along + sizeX / 2 + 0.2
 			local ok = true
 			for _, mnt in ipairs(self.mounts[side]) do
 				if a < mnt.b and b > mnt.a and y0 < mnt.y1 and y1 > mnt.y0 then
@@ -254,7 +262,7 @@ function RoomCanvas:mount(name: string, opts)
 			if ok and y0 < 4 then
 				-- low mounts must not be hidden behind floor furniture
 				local x, z = self:wallPos(def, side, along)
-				local fx, fz = footprint(def, YAW[side])
+				local fx, fz = footprint({ size = Vector3.new(sizeX, def.size.Y, def.size.Z) }, YAW[side])
 				ok = self:free(x - fx / 2, x + fx / 2, z - fz / 2 - 0.5, z + fz / 2 + 0.5)
 			end
 			if ok then

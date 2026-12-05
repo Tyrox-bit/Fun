@@ -98,11 +98,21 @@ local function mountOnWall(ctx, room, name: string, opts)
 	end
 	local y0 = room.info.floorY
 	local floorProp = def.mount == nil and opts.height == nil
+	if floorProp then
+		-- floor props eat corridor width: keep transportMinWidth + 1 stud free in every cell
+		local used = (room.intrusion or 0) + def.size.Z + 0.2
+		if room.info.cls.w - used < ctx.cfg.transportMinWidth + 1 then
+			return nil
+		end
+	end
 	local along = claim(room, seg, def.size.X, if floorProp then 0 else h - def.size.Y / 2, if floorProp then def.size.Y else h + def.size.Y / 2)
 	if along == nil then
 		return nil
 	end
 	local y = if floorProp then y0 else y0 + h
+	if floorProp then
+		room.intrusion = (room.intrusion or 0) + def.size.Z + 0.2
+	end
 	local cf = wallFrame(seg, along, y, def.size.Z / 2)
 	return PropLibrary.place(ctx, room, name, cf, opts)
 end
@@ -305,9 +315,18 @@ function CorridorDressing.dress(ctx, room)
 		Shell.missingTile(ctx, wb, Vector3.new(cx + rng:range(-2, 2), 0, cz + rng:range(-2, 2)), ceilY, y0, rng)
 	end
 	if (st.overturned or 0) > 0 and wide and rng:chance(st.overturned * 0.2) then
-		local mdl = PropLibrary.place(ctx, room, "chair", CFrame.new(cx + rng:range(-2, 2), y0 + 1, cz + rng:range(-2, 2))
-			* CFrame.Angles(math.rad(84), rng:range(0, 6), 0))
+		-- knocked over chair against a wall (inside the corridor width budget)
+		local mdl = mountOnWall(ctx, room, "chair")
 		if mdl then
+			local pivot = mdl:GetPivot()
+			local base = CFrame.new(pivot.Position.X, y0, pivot.Position.Z) * pivot.Rotation
+			local t = base * CFrame.new(0, 1, 0) * CFrame.Angles(math.rad(-84), 0, 0) * base:Inverse()
+			for _, d in ipairs(mdl:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.CFrame = t * d.CFrame
+					d.CanCollide = false -- decor only: never narrows the walkway
+				end
+			end
 			mdl:SetAttribute("Overturned", true)
 		end
 	end

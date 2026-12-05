@@ -393,10 +393,14 @@ function MapGenerator.generate(options)
 				rec.buildErrors = sres.errors
 				rec.buildWarnings = sres.warnings
 				if #sres.errors == 0 then
-					-- swap maps: remove the previous generated map(s) first
+					-- swap maps: park the previous generated map(s) outside the DataModel; they are
+					-- destroyed only after the new map also passed the physical validation,
+					-- otherwise they are restored ("previous map kept").
+					local parked = {}
 					for _, old in ipairs(CollectionService:GetTagged(Tags.GeneratedMap)) do
 						if old ~= ctx.root then
-							old:Destroy()
+							table.insert(parked, { inst = old, parent = old.Parent })
+							old.Parent = nil
 						end
 					end
 					LightingConfiguration.apply(cfg.levelId)
@@ -426,9 +430,18 @@ function MapGenerator.generate(options)
 						mergeInto(report.warnings, lres.warnings)
 						mergeInto(report.warnings, rec.buildWarnings)
 						state.current = { map = ctx.root, report = report, ctx = ctx }
+						for _, pk in ipairs(parked) do
+							pk.inst:Destroy()
+						end
 						break
 					else
 						ctx.root:Destroy()
+						for _, pk in ipairs(parked) do
+							pk.inst.Parent = pk.parent
+						end
+						if state.current and state.current.ctx then
+							LightingConfiguration.apply(state.current.ctx.cfg.levelId)
+						end
 					end
 				else
 					ctx.root:Destroy()
