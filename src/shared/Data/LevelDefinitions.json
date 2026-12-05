@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "notes": "Per-level generation + atmosphere definitions. Horror intensity rises per level, gameplay difficulty does not (see docs/GENERATOR_PARAMETERS.md).",
+  "levels": [
+    {
+      "id": "Arrival", "index": 1, "displayName": "THE ARRIVAL", "sectorNumber": 1,
+      "sectorLetters": ["A", "B", "C", "D", "E", "F", "G", "H"],
+      "theme": "Arrival", "lighting": "Arrival",
+      "storeys": 2, "startStorey": 0, "gridHalf": 22, "baseTargetCells": 520,
+      "roomCeil": 12,
+      "corridorClasses": [
+        { "id": "wide", "w": 14, "ceil": 13, "weight": 0.35, "style": "main" },
+        { "id": "standard", "w": 10, "ceil": 11, "weight": 0.5, "style": "standard" },
+        { "id": "narrow", "w": 7, "ceil": 10, "weight": 0.15, "style": "service" }
+      ],
+      "runLength": [3, 9], "forwardWeight": 3.0, "sideWeight": 1.0, "roomSocketWeight": 1.4,
+      "recentBias": 0.45, "keepClassChance": 0.75,
+      "roomCellRatio": 0.6, "roomToRoomChance": 0.3, "corridorFromRoomChance": 0.75,
+      "adjacencyLoop": { "cc": 0.10, "cr": 0.35, "rr": 0.30 },
+      "loopsPer100": 3.0, "bridgeMaxLen": 9, "minLoopGraphDist": 8,
+      "maxDeadEnds": 6, "maxDeadEndDepth": 7,
+      "sightlineMin": 7, "sightlineCount": 4,
+      "safeRoomMod": 0, "workshopMod": 0,
+      "creatures": { "active": "Wanderer", "passive": "Lurker", "secret": "Watcher" },
+      "markerMinimums": { "MirrorEncounterPoint": 4, "DarkNiche": 6, "SightlineAnchor": 4 }
+    },
+    {
+      "id": "Maintenance", "index": 2, "displayName": "THE MAINTENANCE", "sectorNumber": 2,
+      "sectorLetters": ["A", "B", "C", "D", "E", "F", "G", "H"],
+      "theme": "Maintenance", "lighting": "Maintenance",
+      "storeys": 3, "startStorey": 1, "gridHalf": 22, "baseTargetCells": 560,
+      "roomCeil": 13,
+      "corridorClasses": [
+        { "id": "artery", "w": 16, "ceil": 16, "weight": 0.25, "style": "main" },
+        { "id": "standard", "w": 10, "ceil": 12, "weight": 0.45, "style": "standard" },
+        { "id": "narrow", "w": 7, "ceil": 10, "weight": 0.22, "style": "service" },
+        { "id": "duct", "w": 5, "ceil": 7, "weight": 0.08, "style": "duct" }
+      ],
+      "runLength": [3, 8], "forwardWeight": 3.0, "sideWeight": 1.0, "roomSocketWeight": 1.3,
+      "recentBias": 0.5, "keepClassChance": 0.7,
+      "roomCellRatio": 0.55, "roomToRoomChance": 0.2, "corridorFromRoomChance": 0.8,
+      "adjacencyLoop": { "cc": 0.12, "cr": 0.35, "rr": 0.2 },
+      "loopsPer100": 3.5, "bridgeMaxLen": 9, "minLoopGraphDist": 8,
+      "maxDeadEnds": 6, "maxDeadEndDepth": 6,
+      "sightlineMin": 6, "sightlineCount": 3,
+      "safeRoomMod": 0, "workshopMod": 0,
+      "creatures": { "active": "Listener", "passive": "VentDweller", "secret": null },
+      "markerMinimums": { "VentEncounterPoint": 10, "NoiseSource": 8, "DistractionPoint": 8 }
+    },
+    {
+      "id": "Blackout", "index": 3, "displayName": "THE BLACKOUT", "sectorNumber": 3,
+      "sectorLetters": ["K", "L", "M", "N", "P", "R", "S", "T"],
+      "theme": "Blackout", "lighting": "Blackout",
+      "storeys": 2, "startStorey": 0, "gridHalf": 22, "baseTargetCells": 520,
+      "roomCeil": 13,
+      "corridorClasses": [
+        { "id": "wide", "w": 14, "ceil": 14, "weight": 0.25, "style": "main" },
+        { "id": "standard", "w": 10, "ceil": 12, "weight": 0.45, "style": "standard" },
+        { "id": "narrow", "w": 7, "ceil": 10, "weight": 0.22, "style": "service" },
+        { "id": "duct", "w": 5, "ceil": 7, "weight": 0.08, "style": "duct" }
+      ],
+      "runLength": [3, 8], "forwardWeight": 3.0, "sideWeight": 1.0, "roomSocketWeight": 1.3,
+      "recentBias": 0.5, "keepClassChance": 0.7,
+      "roomCellRatio": 0.55, "roomToRoomChance": 0.2, "corridorFromRoomChance": 0.8,
+      "adjacencyLoop": { "cc": 0.12, "cr": 0.35, "rr": 0.2 },
+      "loopsPer100": 3.5, "bridgeMaxLen": 9, "minLoopGraphDist": 8,
+      "maxDeadEnds": 6, "maxDeadEndDepth": 6,
+      "sightlineMin": 6, "sightlineCount": 3,
+      "safeRoomMod": 0, "workshopMod": 0,
+      "creatures": { "active": "Hollow", "passive": "Lurker", "secret": "Reflection" },
+      "markerMinimums": { "MirrorEncounterPoint": 5, "DarkNiche": 8, "LightIsland": 10 }
+    },
+    {
+      "id": "Illusion", "index": 4, "displayName": "THE ILLUSION", "sectorNumber": 4,
+      "sectorLetters": ["A", "B", "C", "D", "E", "F", "G", "H"],
+      "theme": "Illusion", "lighting": "Illusion",
+      "storeys": 2, "startStorey": 0, "gridHalf": 22, "baseTargetCells": 500,
+      "roomCeil": 13,
+      "corridorClasses": [
+        { "id": "grand", "w": 14, "ceil": 14, "weight": 0.35, "style": "main" },
+        { "id": "standard", "w": 10, "ceil": 12, "weight": 0.45, "style": "standard" },
+        { "id": "servant", "w": 7, "ceil": 10, "weight": 0.2, "style": "service" }
+      ],
+      "runLength": [4, 10], "forwardWeight": 3.2, "sideWeight": 1.0, "roomSocketWeight": 1.4,
+      "recentBias": 0.45, "keepClassChance": 0.75,
+      "roomCellRatio": 0.6, "roomToRoomChance": 0.35, "corridorFromRoomChance": 0.7,
+      "adjacencyLoop": { "cc": 0.08, "cr": 0.35, "rr": 0.35 },
+      "loopsPer100": 3.0, "bridgeMaxLen": 9, "minLoopGraphDist": 8,
+      "maxDeadEnds": 5, "maxDeadEndDepth": 7,
+      "sightlineMin": 8, "sightlineCount": 4,
+      "safeRoomMod": -1, "workshopMod": 0,
+      "creatures": { "active": "Impostor", "passive": "Guest", "secret": "EmptyChair" },
+      "markerMinimums": { "DecorFigureSocket": 12, "SeatedFigureSocket": 10, "MirrorEncounterPoint": 3 }
+    },
+    {
+      "id": "Depths", "index": 5, "displayName": "THE DEPTHS", "sectorNumber": 5,
+      "sectorLetters": ["D", "E", "F", "G", "H", "J", "K", "L"],
+      "theme": "Depths", "lighting": "Depths",
+      "storeys": 3, "startStorey": 2, "gridHalf": 21, "baseTargetCells": 560,
+      "roomCeil": 10,
+      "corridorClasses": [
+        { "id": "grate", "w": 10, "ceil": 9, "weight": 0.3, "style": "main" },
+        { "id": "tunnel", "w": 8, "ceil": 8.5, "weight": 0.45, "style": "standard" },
+        { "id": "narrow", "w": 6, "ceil": 8, "weight": 0.17, "style": "service" },
+        { "id": "duct", "w": 5, "ceil": 7, "weight": 0.08, "style": "duct" }
+      ],
+      "runLength": [2, 6], "forwardWeight": 2.6, "sideWeight": 1.2, "roomSocketWeight": 1.3,
+      "recentBias": 0.5, "keepClassChance": 0.65,
+      "roomCellRatio": 0.5, "roomToRoomChance": 0.15, "corridorFromRoomChance": 0.85,
+      "adjacencyLoop": { "cc": 0.18, "cr": 0.4, "rr": 0.2 },
+      "loopsPer100": 5.0, "bridgeMaxLen": 8, "minLoopGraphDist": 6,
+      "maxDeadEnds": 7, "maxDeadEndDepth": 5,
+      "sightlineMin": 5, "sightlineCount": 2,
+      "safeRoomMod": -1, "workshopMod": -1,
+      "creatures": { "active": "Crawler", "passive": "Buried", "secret": null },
+      "markerMinimums": { "CeilingMovementPath": 12, "WallNiche": 14, "HideSpot": 30 }
+    },
+    {
+      "id": "Return", "index": 6, "displayName": "THE RETURN", "sectorNumber": 1,
+      "sectorLetters": ["A", "B", "C", "D", "E", "F", "G", "H"],
+      "theme": "Return", "lighting": "Return",
+      "storeys": 2, "startStorey": 0, "gridHalf": 22, "baseTargetCells": 520,
+      "roomCeil": 12,
+      "corridorClasses": [
+        { "id": "wide", "w": 14, "ceil": 13, "weight": 0.3, "style": "main" },
+        { "id": "standard", "w": 10, "ceil": 11, "weight": 0.5, "style": "standard" },
+        { "id": "narrow", "w": 7, "ceil": 10, "weight": 0.2, "style": "service" }
+      ],
+      "runLength": [3, 9], "forwardWeight": 3.0, "sideWeight": 1.1, "roomSocketWeight": 1.4,
+      "recentBias": 0.5, "keepClassChance": 0.7,
+      "roomCellRatio": 0.58, "roomToRoomChance": 0.3, "corridorFromRoomChance": 0.75,
+      "adjacencyLoop": { "cc": 0.12, "cr": 0.35, "rr": 0.3 },
+      "loopsPer100": 3.5, "bridgeMaxLen": 9, "minLoopGraphDist": 8,
+      "maxDeadEnds": 8, "maxDeadEndDepth": 7,
+      "sightlineMin": 7, "sightlineCount": 4,
+      "safeRoomMod": -1, "workshopMod": -1,
+      "creatures": { "active": "Echo", "passive": "Forgotten", "secret": "Remnants" },
+      "markerMinimums": { "MirrorEncounterPoint": 5, "DarkNiche": 10, "SightlineAnchor": 5, "ApparitionPoint": 8 }
+    }
+  ]
+}
