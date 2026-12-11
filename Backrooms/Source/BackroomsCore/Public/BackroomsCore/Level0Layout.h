@@ -22,7 +22,7 @@
 //   4. Interior repair: union-find over the chunk's cells; walls between disconnected components are
 //      opened in deterministic hash order (Kruskal). Every chunk is internally connected and every
 //      chunk side has an opening, therefore the whole infinite grid is connected.
-//   5. Pillars at fully open corners inside "pillar rooms".
+//   5. Pillars at fully open corners inside "pillar rooms"; corner posts at wall junctions.
 //   6. Ceiling layer: Wave Function Collapse with adjacency rules (fixtures never touch each other).
 #pragma once
 
@@ -83,6 +83,12 @@ namespace br
         std::vector<FWallSegment> Walls;          // merged runs of owned wall edges
         std::vector<ECeilingTile> Ceiling;        // per cell
         std::vector<std::pair<int64, int64>> Pillars; // global corner coordinates
+        /**
+         * Small square posts that close the notch where walls meet at an L, T or X junction.
+         * A corner belongs to the chunk that contains the cell north-east of it, so posts are never
+         * duplicated between chunks. Straight-through junctions and free wall ends get no post.
+         */
+        std::vector<std::pair<int64, int64>> CornerPosts;
         int32 ComponentsBeforeRepair = 0;
         int32 RepairOpenings = 0;
         bool bCeilingSolved = false;

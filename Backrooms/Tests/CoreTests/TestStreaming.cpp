@@ -47,3 +47,16 @@ TEST_CASE("Streaming merges observers and is deterministic")
     CHECK(PA.ToLoad == PB.ToLoad);
     CHECK(A.Loaded().size() == 5 * 8); // x in [-2,5], y in [-2,2]
 }
+
+TEST_CASE("Streaming: chunks built synchronously are not loaded twice")
+{
+    FStreamingParams P;
+    P.LoadRadius = 1;
+    P.MaxLoadsPerUpdate = 100;
+    FChunkStreamer S(P);
+    S.MarkLoaded({0, 0});
+    CHECK(S.IsLoaded({0, 0}));
+    const auto Plan = S.Update({{0, 0}});
+    CHECK(Plan.ToLoad.size() == 8);
+    for (const auto& C : Plan.ToLoad) CHECK(!(C == FChunkCoord{0, 0}));
+}

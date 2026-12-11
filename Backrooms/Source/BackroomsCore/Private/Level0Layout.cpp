@@ -49,6 +49,7 @@ namespace br
         for (uint8_t V : WallH) H = HashCombine(H, V);
         for (ECeilingTile T : Ceiling) H = HashCombine(H, static_cast<uint64>(T));
         for (const auto& [X, Y] : Pillars) H = HashValues(H, X, Y);
+        for (const auto& [X, Y] : CornerPosts) H = HashValues(H, X, Y);
         return H;
     }
 
@@ -280,6 +281,29 @@ namespace br
                 const int32 Start = Lx;
                 while (Lx < N && C.WallH[Ly * N + Lx]) ++Lx;
                 C.Walls.push_back({X0 + Start, Y0 + Ly, Lx - Start, true});
+            }
+        }
+
+        // Corner posts. Incident edges owned by this chunk use their final state. Edges owned by the south/west
+        // neighbour use the boundary function (exact) or the base state (an upper bound: repair only removes walls).
+        for (int32 Ly = 0; Ly < N; ++Ly)
+        {
+            for (int32 Lx = 0; Lx < N; ++Lx)
+            {
+                const int64 Gx = X0 + Lx;
+                const int64 Gy = Y0 + Ly;
+                const bool bNorth = C.WallV[Ly * N + Lx] != 0;
+                const bool bEast = C.WallH[Ly * N + Lx] != 0;
+                const bool bSouth = Ly > 0 ? C.WallV[(Ly - 1) * N + Lx] != 0
+                                           : (Lx == 0 ? BoundaryWallV(Gx, Gy - 1) : BaseWallV(Gx, Gy - 1));
+                const bool bWest = Lx > 0 ? C.WallH[Ly * N + Lx - 1] != 0
+                                          : (Ly == 0 ? BoundaryWallH(Gx - 1, Gy) : BaseWallH(Gx - 1, Gy));
+                const int32 Count = int32(bNorth) + int32(bEast) + int32(bSouth) + int32(bWest);
+                const bool bStraight = Count == 2 && ((bNorth && bSouth) || (bEast && bWest));
+                if (Count >= 3 || (Count == 2 && !bStraight))
+                {
+                    C.CornerPosts.emplace_back(Gx, Gy);
+                }
             }
         }
 

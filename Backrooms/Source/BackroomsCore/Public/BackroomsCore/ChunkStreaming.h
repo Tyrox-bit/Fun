@@ -39,6 +39,10 @@ namespace br
 
         const std::set<FChunkCoord>& Loaded() const { return LoadedSet; }
 
+        /** Records a chunk that the caller built outside of Update() (e.g. synchronously at spawn). */
+        void MarkLoaded(const FChunkCoord& Coord) { LoadedSet.insert(Coord); }
+        bool IsLoaded(const FChunkCoord& Coord) const { return LoadedSet.count(Coord) != 0; }
+
     private:
         FStreamingParams Params;
         std::set<FChunkCoord> LoadedSet;

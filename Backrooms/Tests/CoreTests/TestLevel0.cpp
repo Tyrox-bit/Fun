@@ -226,6 +226,38 @@ TEST_CASE("Level 0: no repeated chunk layouts, sane room statistics, consistent 
     CHECK(MsPerChunk < 20.0);
 }
 
+TEST_CASE("Level 0: every L/T/X wall junction has exactly one corner post across chunk seams")
+{
+    const FLevel0Generator Gen(2024);
+    const FRegion R(Gen, -2, -2, 5, 5);
+    std::map<std::pair<int64, int64>, int32> Posts;
+    for (const FLevel0Chunk& C : R.Chunks)
+        for (const auto& P : C.CornerPosts) ++Posts[P];
+    int32 Missing = 0, Stale = 0, Duplicates = 0;
+    // Check interior corners of the region (x, y in [1, W-1]) so that all four incident edges are known.
+    for (int32 Y = 1; Y < R.H; ++Y)
+    {
+        for (int32 X = 1; X < R.W; ++X)
+        {
+            const bool N = R.WallV[Y * (R.W + 1) + X] != 0;
+            const bool S = R.WallV[(Y - 1) * (R.W + 1) + X] != 0;
+            const bool E = R.WallH[Y * R.W + X] != 0;
+            const bool W = R.WallH[Y * R.W + X - 1] != 0;
+            const int32 Count = int32(N) + int32(S) + int32(E) + int32(W);
+            const bool bNeeds = Count >= 3 || (Count == 2 && !((N && S) || (E && W)));
+            const auto It = Posts.find({R.Cx0 * R.N + X, R.Cy0 * R.N + Y});
+            const int32 Have = It == Posts.end() ? 0 : It->second;
+            Duplicates += Have > 1;
+            Missing += bNeeds && Have == 0;
+            Stale += !bNeeds && Have > 0;
+        }
+    }
+    std::printf("    (posts: %zu, stale (junction removed by a neighbour's repair) = %d)\n", Posts.size(), Stale);
+    CHECK(Duplicates == 0);
+    CHECK(Missing == 0);
+    CHECK(Stale * 100 <= static_cast<int32>(Posts.size())); // < 1 % harmless leftovers
+}
+
 TEST_CASE("Level 0: strict mode disables ceiling set dressing")
 {
     FLevel0Params P;

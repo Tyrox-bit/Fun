@@ -1,0 +1,53 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "BackroomsCore/Level0Layout.h"
+#include "BRLevel0ChunkActor.generated.h"
+
+class UBRLevel0Kit;
+class UInstancedStaticMeshComponent;
+class URectLightComponent;
+struct FBRKitPiece;
+
+/**
+ * Visual + collision representation of one generated Level 0 chunk.
+ * Spawned locally on every machine (server and clients) from the replicated world seed; never replicated
+ * itself. Deterministic generation guarantees that every machine builds identical geometry.
+ */
+UCLASS(NotPlaceable, Transient)
+class BACKROOMS_API ABRLevel0ChunkActor : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ABRLevel0ChunkActor();
+
+	void Build(const br::FLevel0Chunk& Chunk, const br::FLevel0Params& Params, const UBRLevel0Kit* Kit);
+
+	/** Rect lights are only active near observers (performance). Emissive lenses stay visible everywhere. */
+	void SetLightsActive(bool bActive);
+	bool AreLightsActive() const { return bLightsActive; }
+
+	/** Drives flickering tubes from a shared clock (server world time) so all players see the same flicker. */
+	void UpdateFlicker(double SharedTimeSeconds);
+
+	FIntPoint GetChunkCoord() const { return ChunkCoord; }
+	uint64 GetFingerprint() const { return Fingerprint; }
+
+private:
+	UInstancedStaticMeshComponent* MakeIsm(const TCHAR* Name, const FBRKitPiece& Piece, bool bCollision);
+	static FTransform FitBox(const FBRKitPiece& Piece, const FVector& Min, const FVector& Max, bool bRotate90 = false);
+
+	UPROPERTY()
+	TObjectPtr<USceneComponent> Root;
+
+	UPROPERTY()
+	TArray<TObjectPtr<URectLightComponent>> Lights;
+
+	TArray<uint32> LightFlickerSeeds; // 0 = steady light
+
+	FIntPoint ChunkCoord = FIntPoint::ZeroValue;
+	uint64 Fingerprint = 0;
+	bool bLightsActive = false;
+};

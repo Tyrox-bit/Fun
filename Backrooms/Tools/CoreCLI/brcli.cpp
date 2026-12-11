@@ -252,6 +252,11 @@ namespace
                 {
                     Out << (I ? "," : "") << "[" << C.Pillars[I].first << "," << C.Pillars[I].second << "]";
                 }
+                Out << "],\n     \"posts\": [";
+                for (std::size_t I = 0; I < C.CornerPosts.size(); ++I)
+                {
+                    Out << (I ? "," : "") << "[" << C.CornerPosts[I].first << "," << C.CornerPosts[I].second << "]";
+                }
                 Out << "],\n     \"ceiling\": [";
                 for (std::size_t I = 0; I < C.Ceiling.size(); ++I)
                 {
