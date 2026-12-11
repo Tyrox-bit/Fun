@@ -1,5 +1,7 @@
 #include "UI/SBRPauseMenu.h"
 
+#include "InputCoreTypes.h"
+
 #include "Framework/Application/SlateApplication.h"
 #include "UI/BRUIStyle.h"
 #include "UI/BRUIWidgets.h"
@@ -179,6 +181,17 @@ TSharedRef<SWidget> SBRPauseMenu::MakeStatus(const FArguments& InArgs)
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Line(LOCTEXT("Canon", "Canon"), InArgs._CanonText)]
 		+ SVerticalBox::Slot().AutoHeight().Padding(0.f, 0.f, 0.f, 12.f)[Line(LOCTEXT("Seed", "Seed"), InArgs._SeedText)]
 		+ SVerticalBox::Slot().AutoHeight()[Line(LOCTEXT("Time", "Time inside"), InArgs._TimeText)];
+}
+
+FReply SBRPauseMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
+{
+	const FKey Key = InKeyEvent.GetKey();
+	if (!bFrontEnd && !InKeyEvent.IsRepeat() && (Key == EKeys::P || Key == EKeys::Gamepad_Special_Right))
+	{
+		OnResume.ExecuteIfBound();
+		return FReply::Handled();
+	}
+	return SCompoundWidget::OnKeyDown(MyGeometry, InKeyEvent);
 }
 
 #undef LOCTEXT_NAMESPACE

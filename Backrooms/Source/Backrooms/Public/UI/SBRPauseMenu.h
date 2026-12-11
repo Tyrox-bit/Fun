@@ -32,6 +32,9 @@ public:
 	/** Where keyboard focus goes when the screen opens. */
 	TSharedRef<SWidget> GetInitialFocus() const;
 
+	/** The keys that open the pause menu (P, gamepad Menu) also close it; children leave them unhandled. */
+	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
+
 private:
 	void FocusNav();
 	void FocusSettings();

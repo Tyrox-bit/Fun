@@ -2,6 +2,24 @@
 
 Versioning: see `docs/ROADMAP.md`. Each entry separates what was **verified** from what was only **written**.
 
+## 0.1.2 — Look-dev and controls polish (2026-12-11)
+
+### Added
+- Level 0 materials: water seepage below the ceiling on the wallpaper and sparse damp patches in the carpet
+  (Blender look-dev and the Unreal surface material, both driven by `SeepAmount` / `DampAmount`).
+
+### Changed
+- Look-dev renderer turns the camera ±14° towards the side with fewer nearby walls, so shots no longer
+  start against a wall. The in-game menu camera already scores view depth.
+
+### Fixed
+- Pause menu: the key that opens it (P, gamepad Menu) now also closes it. Slate had focus while the menu was
+  open, so the player controller never saw the second press. Escape already worked.
+
+### Verified
+- New look-dev render (`docs/images/level0_lookdev_v0.1.2.jpg`, seed 4242, 96 samples). Unreal module still
+  not compiled here.
+
 ## 0.1.1 — First review round (2026-12-11)
 
 ### Fixed
