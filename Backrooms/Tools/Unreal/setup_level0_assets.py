@@ -241,7 +241,26 @@ def build_surface_material(textures):
     # Ceiling stains: ABRLevel0ChunkActor writes 1.0 into per-instance custom data 0 for stained tiles.
     stain_flag = g.custom_data(1, 0, 0.0)
     stain_amt = g.op(unreal.MaterialExpressionMultiply, 0, stain_flag, g.op(unreal.MaterialExpressionMultiply, 1, macro_r, g.scalar(1, "StainAmount", 0.0)))
-    final_col = g.lerp(0, grimed, g.op(unreal.MaterialExpressionMultiply, 0, grimed, g.const3(1, (0.72, 0.58, 0.32))), stain_amt)
+    stained = g.lerp(0, grimed, g.op(unreal.MaterialExpressionMultiply, 0, grimed, g.const3(1, (0.72, 0.58, 0.32))), stain_amt)
+
+    # Moisture marks below the ceiling and damp carpet patches (mirror Tools/Blender/level0_common.py):
+    # sparse blotches = the macro texture sampled at a smaller scale and thresholded.
+    blotch_uv = g.op(unreal.MaterialExpressionDivide, 4, horizontal, g.scalar(4, "BlotchSizeCm", 60.0))
+    blotch_tex = g.node(unreal.MaterialExpressionTextureSample, 3, texture=textures.get("T_Macro_Variation"),
+                        sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+    MEL.connect_material_expressions(blotch_uv, "", blotch_tex, "UVs")
+    blotch = g.unary(unreal.MaterialExpressionSaturate, 2, g.op(unreal.MaterialExpressionDivide, 2,
+                     g.op(unreal.MaterialExpressionSubtract, 2, blotch_tex, g.node(unreal.MaterialExpressionConstant, 3, r=0.5), a_out="R"),
+                     g.node(unreal.MaterialExpressionConstant, 3, r=0.08)))
+    seep_band_cm = g.scalar(3, "SeepBandCm", 95.0)
+    seep_from = g.op(unreal.MaterialExpressionSubtract, 2, g.scalar(3, "CeilingHeightCm", 274.0), seep_band_cm)
+    seep_band = g.unary(unreal.MaterialExpressionSaturate, 1, g.op(unreal.MaterialExpressionDivide, 1,
+                        g.op(unreal.MaterialExpressionSubtract, 2, z, seep_from), seep_band_cm))
+    seep_amt = g.op(unreal.MaterialExpressionMultiply, 0, g.op(unreal.MaterialExpressionMultiply, 1, seep_band, blotch),
+                    g.scalar(1, "SeepAmount", 0.0))
+    seeped = g.lerp(0, stained, g.op(unreal.MaterialExpressionMultiply, 0, stained, g.const3(1, (0.70, 0.55, 0.34))), seep_amt)
+    damp_amt = g.op(unreal.MaterialExpressionMultiply, 0, blotch, g.scalar(1, "DampAmount", 0.0))
+    final_col = g.lerp(0, seeped, g.op(unreal.MaterialExpressionMultiply, 0, seeped, g.const3(1, (0.74, 0.68, 0.56))), damp_amt)
 
     flat = g.const3(1, (0.0, 0.0, 1.0))
     final_n = g.lerp(0, flat, normal, g.scalar(1, "NormalStrength", 1.0), b_out="RGB")
@@ -331,10 +350,10 @@ def surface_set(textures, prefix):
 def build_instances(textures, surface, flat, diffuser):
     # Values mirror Tools/Blender/level0_common.py level0_materials(), the look-dev reference.
     return {
-        "Wall": make_instance("MI_L0_Wallpaper", surface, scalars={"TileSizeCm": 53.0, "MacroAmount": 0.10, "GrimeAmount": 0.35},
+        "Wall": make_instance("MI_L0_Wallpaper", surface, scalars={"TileSizeCm": 53.0, "MacroAmount": 0.10, "GrimeAmount": 0.35, "SeepAmount": 0.75},
                               vectors={"Tint": (1.0, 0.97, 0.88, 1.0)}, textures=surface_set(textures, "L0_Wallpaper"),
                               switches={"WorldAligned": True, "HorizontalProjection": False}),
-        "Carpet": make_instance("MI_L0_Carpet", surface, scalars={"TileSizeCm": 60.0, "MacroAmount": 0.16, "NormalStrength": 1.0},
+        "Carpet": make_instance("MI_L0_Carpet", surface, scalars={"TileSizeCm": 60.0, "MacroAmount": 0.16, "NormalStrength": 1.0, "DampAmount": 0.55, "BlotchSizeCm": 220.0},
                                 vectors={"Tint": (1.06, 1.0, 0.80, 1.0)}, textures=surface_set(textures, "L0_Carpet"),
                                 switches={"WorldAligned": True, "HorizontalProjection": True}),
         "Tile": make_instance("MI_L0_CeilingTile", surface, scalars={"MacroAmount": 0.06, "NormalStrength": 0.8, "StainAmount": 0.85},

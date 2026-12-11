@@ -115,8 +115,32 @@ def _principled(mat):
     return nt, bsdf
 
 
+def _sparse_patches(N, L, tc, scale, lo, hi, detail=4.0):
+    """0..1 mask of sparse, irregular blotches: thresholded fractal noise (lo/hi pick how sparse)."""
+    noise = N.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = scale
+    noise.inputs["Detail"].default_value = detail
+    noise.inputs["Roughness"].default_value = 0.62
+    L.new(tc.outputs["Object"], noise.inputs["Vector"])
+    rng = N.new("ShaderNodeMapRange")
+    rng.inputs["From Min"].default_value = lo
+    rng.inputs["From Max"].default_value = hi
+    L.new(noise.outputs["Fac"], rng.inputs["Value"])
+    return rng.outputs["Result"]
+
+
+def _multiply_color(N, L, color_out, factor_socket, rgb):
+    mix = N.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    L.new(factor_socket, mix.inputs["Factor"])
+    L.new(color_out, mix.inputs["A"])
+    mix.inputs["B"].default_value = (*rgb, 1.0)
+    return mix.outputs["Result"]
+
+
 def pbr_material(name, prefix, size_m, box=False, normal_strength=1.0, tint=(1, 1, 1), macro=0.12, stain_attr=None,
-                 grime=0.0, bevel=0.0):
+                 grime=0.0, bevel=0.0, seep=0.0, damp=0.0):
     """PBR material driven by object-space coordinates (= world metres for objects at the origin).
 
     size_m: physical size covered by one texture repeat. macro: strength of large-scale variation
@@ -194,7 +218,7 @@ def pbr_material(name, prefix, size_m, box=False, normal_strength=1.0, tint=(1, 
 
     if grime:
         # Wall base grime: the bottom ~15 cm of real office walls is darker (shoes, vacuum, dust),
-        # broken up by noise so it never reads as a painted stripe. Mirrors MF_WallGrime in Unreal.
+        # broken up by noise so it never reads as a painted stripe. Mirrors GrimeAmount in M_L0_Surface (Unreal).
         sz = N.new("ShaderNodeSeparateXYZ")
         L.new(tc.outputs["Object"], sz.inputs["Vector"])
         gnoise = N.new("ShaderNodeTexNoise")
@@ -223,6 +247,36 @@ def pbr_material(name, prefix, size_m, box=False, normal_strength=1.0, tint=(1, 
         L.new(color_out, gmix.inputs["A"])
         gmix.inputs["B"].default_value = (0.62, 0.55, 0.42, 1.0)
         color_out = gmix.outputs["Result"]
+
+    if seep:
+        # Moisture marks below the ceiling: water from a leaking plenum shows up first along the top of the
+        # walls as sparse, warm-brown blotches that fade downwards. Mirrors SeepAmount in M_L0_Surface.
+        sz2 = N.new("ShaderNodeSeparateXYZ")
+        L.new(tc.outputs["Object"], sz2.inputs["Vector"])
+        band = N.new("ShaderNodeMapRange")
+        band.inputs["From Min"].default_value = CEILING_H - 0.95
+        band.inputs["From Max"].default_value = CEILING_H
+        band.interpolation_type = "SMOOTHSTEP"
+        L.new(sz2.outputs["Z"], band.inputs["Value"])
+        patches = _sparse_patches(N, L, tc, 1.7, 0.50, 0.58, detail=6.0)
+        m = N.new("ShaderNodeMath")
+        m.operation = "MULTIPLY"
+        L.new(band.outputs["Result"], m.inputs[0])
+        L.new(patches, m.inputs[1])
+        amt = N.new("ShaderNodeMath")
+        amt.operation = "MULTIPLY"
+        amt.inputs[1].default_value = seep
+        L.new(m.outputs["Value"], amt.inputs[0])
+        color_out = _multiply_color(N, L, color_out, amt.outputs["Value"], (0.70, 0.55, 0.34))
+
+    if damp:
+        # Large, faint damp patches in the carpet: slightly darker and warmer, never a hard edge.
+        patches = _sparse_patches(N, L, tc, 0.45, 0.50, 0.64, detail=4.0)
+        amt = N.new("ShaderNodeMath")
+        amt.operation = "MULTIPLY"
+        amt.inputs[1].default_value = damp
+        L.new(patches, amt.inputs[0])
+        color_out = _multiply_color(N, L, color_out, amt.outputs["Value"], (0.74, 0.68, 0.56))
 
     L.new(color_out, bsdf.inputs["Base Color"])
     L.new(rough.outputs["Color"], bsdf.inputs["Roughness"])
@@ -304,8 +358,9 @@ def level0_materials():
     return {
         # Final colour targets are tuned here, not baked into the textures.
         "wall": pbr_material("M_L0_Wallpaper", "L0_Wallpaper", 0.53, box=True, normal_strength=1.0, tint=(1.0, 0.97, 0.88), macro=0.10,
-                             grime=0.35, bevel=0.006),
-        "carpet": pbr_material("M_L0_Carpet", "L0_Carpet", 0.60, normal_strength=1.4, tint=(1.06, 1.0, 0.80), macro=0.16),
+                             grime=0.35, bevel=0.006, seep=0.75),
+        "carpet": pbr_material("M_L0_Carpet", "L0_Carpet", 0.60, normal_strength=1.4, tint=(1.06, 1.0, 0.80), macro=0.16,
+                               damp=0.55),
         "ceiling": pbr_material("M_L0_CeilingTile", "L0_CeilingTile", TILE, normal_strength=0.8, macro=0.06, stain_attr="stain"),
         "metal": simple_material("M_L0_PaintedMetal", (0.80, 0.79, 0.74), 0.38),
         "housing": simple_material("M_L0_TrofferHousing", (0.86, 0.85, 0.81), 0.32),
