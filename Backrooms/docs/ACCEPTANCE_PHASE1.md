@@ -9,7 +9,7 @@ Legend: ✅ verified · 🟡 implemented, not yet verified (needs UE / hardware)
 
 | # | Criterion | How to measure | Status |
 |---|---|---|---|
-| W1 | Same seed → identical layout on every machine and compiler | `brcli level0-export` hash equal on GCC, Clang, GCC ASan/UBSan, Clang `-ffast-math` (CI), and MSVC | ✅ 4 configs here · 🟡 MSVC |
+| W1 | Same seed → identical layout on every machine and compiler | `brcli level0-export` hash equal on GCC, Clang, GCC ASan/UBSan, Clang `-ffast-math` (CI), and MSVC | ✅ GCC, Clang, Clang fast-math, MSVC (CI), GCC ASan/UBSan (local) |
 | W2 | Every cell reachable from every other (no sealed rooms), across chunk borders | Core test: flood fill over a 7 × 7 chunk window incl. negative coordinates, 3 seeds | ✅ |
 | W3 | No visible seams at chunk borders | Rooms are a function of global cell coordinates; visual check of `brcli level0-map` over 8 × 8 chunks | ✅ (map) |
 | W4 | Ceiling fixtures never adjacent (also across seams); ≥ 95 % of cells have a fixture within one cell | Core test over a 5 × 5 chunk window | ✅ |

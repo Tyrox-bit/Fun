@@ -2,6 +2,20 @@
 
 Versioning: see `docs/ROADMAP.md`. Each entry separates what was **verified** from what was only **written**.
 
+## 0.1.1 — First review round (2026-12-11)
+
+### Fixed
+- MSVC: the core library compiled cleanly on the first CI run; the test target failed on C4127
+  (`CHECK()` on constexpr hashes folds to a constant). Suppressed for tests only.
+- UE5: `FMath::FloorToInt(double)` returns `int64`; the pause menu timer used it inside `FMath::Max(0, …)`,
+  which does not compile. The T-bar count narrowed `int64` → `int32` implicitly. Both now use the explicit
+  32-bit variants. A sweep of every `FMath::Min/Max/Clamp/Lerp` call found no other mixed-type call.
+
+### Verified
+- CI on GitHub Actions: GCC, Clang, Clang fast-math and MSVC build and pass all tests, and MSVC generates
+  a byte-identical Level 0 (same SHA-256 for two seeds and 180 chunks as every other compiler, and as the
+  local builds). Windows clients and Linux-built tools see the same world.
+
 ## 0.1.0 — Foundation, Level 0, interface (2026-12-11)
 
 ### Added
