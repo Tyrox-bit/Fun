@@ -242,7 +242,7 @@ void ABRLevel0ChunkActor::Build(const br::FLevel0Chunk& Chunk, const br::FLevel0
 
 	// --- Suspended-ceiling T-bar grid: this chunk owns the lines on its west/south edges and inside it.
 	TArray<FTransform> BarT;
-	const int32 TilesPerSide = FMath::RoundToInt(Extent / TileCm);
+	const int32 TilesPerSide = FMath::RoundToInt32(Extent / TileCm);
 	for (int32 K = 0; K < TilesPerSide; ++K)
 	{
 		const double P = K * TileCm;

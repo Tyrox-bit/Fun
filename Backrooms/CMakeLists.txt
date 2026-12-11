@@ -40,6 +40,10 @@ add_executable(BackroomsCoreTests Tests/CoreTests/TestMain.cpp
     Tests/CoreTests/TestStreaming.cpp)
 target_link_libraries(BackroomsCoreTests PRIVATE BackroomsCore)
 target_compile_options(BackroomsCoreTests PRIVATE ${BR_FLAGS})
+if(MSVC)
+    # CHECK() on constexpr hashes folds to a constant on MSVC (C4127). Intended in tests; the library stays strict.
+    target_compile_options(BackroomsCoreTests PRIVATE /wd4127)
+endif()
 target_compile_definitions(BackroomsCoreTests PRIVATE BR_LORE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Content/Lore")
 
 add_executable(brcli Tools/CoreCLI/brcli.cpp)

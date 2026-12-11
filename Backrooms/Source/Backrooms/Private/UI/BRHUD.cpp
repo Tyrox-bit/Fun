@@ -408,7 +408,7 @@ FText ABRHUD::CanonText() const
 FText ABRHUD::TimeText() const
 {
 	const AGameStateBase* GS = GetWorld() ? GetWorld()->GetGameState() : nullptr;
-	const int32 Total = GS ? FMath::Max(0, FMath::FloorToInt(GS->GetServerWorldTimeSeconds())) : 0;
+	const int32 Total = GS ? FMath::FloorToInt32(FMath::Max(0.0, GS->GetServerWorldTimeSeconds())) : 0;
 	return FText::FromString(FString::Printf(TEXT("%02d:%02d:%02d"), Total / 3600, (Total / 60) % 60, Total % 60));
 }
 
