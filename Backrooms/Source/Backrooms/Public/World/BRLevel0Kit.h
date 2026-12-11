@@ -60,7 +60,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lighting", meta = (ClampMin = "50"))
 	float TrofferAttenuationRadius = 650.f;
 
-	/** Shadows from hundreds of lights are expensive; enable with MegaLights or for high-end presets. */
+	/**
+	 * Every fixture casts shadows (MegaLights builds only). When false, the player's "Lamp shadows" setting decides
+	 * how many of the nearest fixtures cast shadows.
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Lighting")
 	bool bTroffersCastShadows = false;
 };

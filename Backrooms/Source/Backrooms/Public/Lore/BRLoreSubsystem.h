@@ -25,6 +25,22 @@ struct FBRLevelInfo
 	UPROPERTY(BlueprintReadOnly, Category = "Lore") TArray<FString> Entities;
 };
 
+/** One canon as shown on the expedition setup screen. Counts come straight from the lore database. */
+USTRUCT(BlueprintType)
+struct FBRCanonSummary
+{
+	GENERATED_BODY()
+
+	UPROPERTY(BlueprintReadOnly, Category = "Lore") FString CanonId;
+	UPROPERTY(BlueprintReadOnly, Category = "Lore") FString Title;
+	UPROPERTY(BlueprintReadOnly, Category = "Lore") FString Summary;
+	/** Non-reality places (levels) recorded for this canon, at any verification tier. */
+	UPROPERTY(BlueprintReadOnly, Category = "Lore") int32 NumPlaces = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Lore") int32 NumEntities = 0;
+	/** Best tier of any level record in this canon. */
+	UPROPERTY(BlueprintReadOnly, Category = "Lore") EBRVerification BestTier = EBRVerification::Unverified;
+};
+
 /**
  * Loads Content/Lore/*.json with the engine-independent BackroomsCore parser (identical code path to the
  * CI validator), validates it and builds the level graph for the active ruleset.
@@ -54,6 +70,23 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Backrooms|Lore")
 	int32 GetLoadErrorCount() const { return LoadErrors; }
+
+	/** All canons in registry order (00_canons.json). */
+	UFUNCTION(BlueprintCallable, Category = "Backrooms|Lore")
+	TArray<FBRCanonSummary> GetCanonSummaries() const;
+
+	/**
+	 * The level an expedition of this canon starts in: the first implemented, non-reality level whose
+	 * verification tier is at least MinVerification. Empty if there is none (the UI then refuses to start).
+	 */
+	UFUNCTION(BlueprintCallable, Category = "Backrooms|Lore")
+	FString FindEntryLevel(const FString& CanonId, EBRVerification MinVerification) const;
+
+	/** Looks a record up in the database directly (works on clients, which never build the active graph). */
+	bool GetRecordInfo(const FString& CanonId, const FString& LevelId, FBRLevelInfo& OutInfo) const;
+
+	/** Verification tier of a level record, Unverified if unknown. */
+	EBRVerification GetLevelTier(const FString& CanonId, const FString& LevelId) const;
 
 	const br::FLoreDatabase* GetDatabase() const { return Database.Get(); }
 	const br::FLevelGraph* GetActiveGraph() const { return ActiveGraph.Get(); }

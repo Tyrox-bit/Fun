@@ -220,7 +220,7 @@ void ABRLevel0ChunkActor::Build(const br::FLevel0Chunk& Chunk, const br::FLevel0
 			Light->bUseTemperature = true;
 			Light->Temperature = Kit ? Kit->TrofferTemperatureK : 4100.f;
 			Light->AttenuationRadius = Kit ? Kit->TrofferAttenuationRadius : 650.f;
-			Light->SetCastShadows(Kit ? Kit->bTroffersCastShadows : false);
+			Light->SetCastShadows(Kit && Kit->bTroffersCastShadows); // otherwise budgeted by the world manager
 			Light->SetVisibility(false);
 			Light->RegisterComponent();
 			AddInstanceComponent(Light);
@@ -252,7 +252,7 @@ void ABRLevel0ChunkActor::SetLightsActive(bool bActive)
 	}
 }
 
-void ABRLevel0ChunkActor::UpdateFlicker(double SharedTimeSeconds)
+void ABRLevel0ChunkActor::UpdateFlicker(double SharedTimeSeconds, bool bSteady)
 {
 	if (!bLightsActive) return;
 	// 12 Hz decision rate: ballast stutter, not strobe. Deterministic from seed + shared clock.
@@ -260,7 +260,19 @@ void ABRLevel0ChunkActor::UpdateFlicker(double SharedTimeSeconds)
 	for (int32 I = 0; I < Lights.Num(); ++I)
 	{
 		if (LightFlickerSeeds[I] == 0 || !Lights[I]) continue;
-		const uint64 H = br::HashValues(LightFlickerSeeds[I], Step);
-		Lights[I]->SetVisibility((H % 100u) > 28u);
+		const bool bOn = bSteady || (br::HashValues(LightFlickerSeeds[I], Step) % 100u) > 28u;
+		if (Lights[I]->IsVisible() != bOn)
+		{
+			Lights[I]->SetVisibility(bOn);
+		}
+	}
+}
+
+void ABRLevel0ChunkActor::GetActiveLights(TArray<URectLightComponent*>& Out) const
+{
+	if (!bLightsActive) return;
+	for (URectLightComponent* Light : Lights)
+	{
+		if (Light) Out.Add(Light);
 	}
 }

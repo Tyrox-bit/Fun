@@ -34,6 +34,7 @@ namespace br
     {
         std::string Id;          // e.g. "original-2019", "wikidot", "fandom-historical", "kane-pixels"
         std::string Title;
+        std::string Summary;     // one line for UI cards (<= 90 characters)
         std::string Description;
         std::vector<FSourceRef> Sources;
     };

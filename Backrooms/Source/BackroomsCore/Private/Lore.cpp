@@ -133,6 +133,7 @@ namespace br
                 FCanon Canon;
                 bOk &= RequireString(C, "id", Canon.Id, "canon", Issues);
                 Canon.Title = C.GetString("title");
+                Canon.Summary = C.GetString("summary");
                 Canon.Description = C.GetString("description");
                 Canon.Sources = ReadSources(C);
                 Db.Canons.push_back(std::move(Canon));

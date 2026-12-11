@@ -13,8 +13,13 @@ public:
 	ABRPlayerController();
 
 	virtual void BeginPlay() override;
+	virtual void SetupInputComponent() override;
 
 	/** Prints seed, ruleset, chunk and generation info (console: BRInfo). */
 	UFUNCTION(Exec)
 	void BRInfo();
+
+private:
+	/** Escape (packaged builds), P (Escape ends play-in-editor) and the gamepad Menu button. */
+	void HandlePausePressed();
 };

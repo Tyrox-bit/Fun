@@ -31,7 +31,7 @@ TEST_CASE("MiniJson rejects malformed input with a position")
 namespace
 {
     const char* SampleLore = R"({
-  "canons": [ {"id": "test", "title": "Test canon"} ],
+  "canons": [ {"id": "test", "title": "Test canon", "summary": "Short line for the menu."} ],
   "levels": [
     {"id": "0", "canon": "test", "title": "Start", "verification": "primary",
      "sources": [{"url": "https://example.invalid/0", "revision": "r1"}], "entities": ["e1"]},
@@ -55,6 +55,8 @@ TEST_CASE("Lore loader parses records and validator finds broken references")
     CHECK(Db.Transitions.size() == 2);
     CHECK(Db.Transitions[1].Availability == EAvailability::Rare);
     CHECK(Db.Levels[0].Verification == EVerification::Primary);
+    REQUIRE(Db.Canons.size() == 1);
+    CHECK(Db.Canons[0].Summary == "Short line for the menu.");
 
     ValidateLore(Db, Issues);
     auto Has = [&](const char* Fragment)

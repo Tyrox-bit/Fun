@@ -27,7 +27,23 @@ def cell_hash(x, y):
     return (h ^ (h >> 13)) & 0xFFFFFFFF
 
 
-def build(layout, args):
+def layout_edges(layout):
+    n = layout["chunkCells"]
+    cell = layout["cellSizeMm"] / 1000.0
+    chunks = layout["chunks"]
+    v_edges, h_edges = set(), set()
+    for c in chunks:
+        for x, y, length, along_x in c["walls"]:
+            if along_x:
+                h_edges.update((x + i, y) for i in range(length))
+            else:
+                v_edges.update((x, y + i) for i in range(length))
+    bounds = (min(c["cx"] for c in chunks) * n, min(c["cy"] for c in chunks) * n,
+              (max(c["cx"] for c in chunks) + 1) * n, (max(c["cy"] for c in chunks) + 1) * n)
+    return bounds, v_edges, h_edges, cell
+
+
+def build(layout, args, cam_xy=None):
     mats = L0.level0_materials()
     n = layout["chunkCells"]
     cell = layout["cellSizeMm"] / 1000.0
@@ -108,25 +124,38 @@ def build(layout, args):
 
     # Troffers: lens quads + one area lamp each (flicker = dimmer/cooler, dead = off).
     lamp_count = 0
+    hb, huv = L0.new_bmesh()
+    fw, rz = L0.TROFFER_FRAME, L0.TROFFER_RECESS
     for kind, cells in lens_cells.items():
         bm, uv = L0.new_bmesh()
         for gx, gy in cells:
-            x0, y0 = gx * cell + 0.02, gy * cell + 0.02
-            L0.add_quad(bm, x0, y0, x0 + L0.TILE - 0.04, y0 + cell - 0.04, height - 0.012, uv, facing_down=True)
+            # Recessed 2x4 troffer: steel frame flush with the grid, diffuser recessed above it.
+            fx0, fy0, fx1, fy1 = gx * cell, gy * cell, gx * cell + L0.TILE, gy * cell + cell
+            lx0, ly0, lx1, ly1 = fx0 + fw, fy0 + fw, fx1 - fw, fy1 - fw
+            for a in [(fx0, fy0, fx1, ly0), (fx0, ly1, fx1, fy1), (fx0, ly0, lx0, ly1), (lx1, ly0, fx1, ly1)]:
+                L0.add_quad(hb, *a, height - 0.002, huv, facing_down=True)
+            L0.add_box(hb, lx0, ly0, height - rz, lx1, ly1, height, huv, skip_bottom=True, skip_top=True)
+            f = L0.add_quad(bm, lx0, ly0, lx1, ly1, height - rz, uv, facing_down=True)
+            for loop in f.loops:
+                co = loop.vert.co
+                loop[uv].uv = ((co.x - lx0) / (lx1 - lx0), (co.y - ly0) / (ly1 - ly0))
             if kind == DEAD:
                 continue
+            if cam_xy and math.hypot(fx0 + L0.TILE / 2 - cam_xy[0], fy0 + cell / 2 - cam_xy[1]) > args.lamp_radius:
+                continue  # far lamps contribute almost nothing behind walls; the lens still renders
             light = bpy.data.lights.new(f"Troffer_{gx}_{gy}", "AREA")
             light.shape = "RECTANGLE"
-            light.size = L0.TILE - 0.05
-            light.size_y = cell - 0.05
+            light.size = lx1 - lx0
+            light.size_y = ly1 - ly0
             light.energy = args.power * (0.25 if kind == FLICKER else 1.0)
             light.color = (1.0, 0.96, 0.88) if kind == LIGHT else (0.85, 0.92, 1.0)
             obj = bpy.data.objects.new(light.name, light)
-            obj.location = (gx * cell + L0.TILE / 2, gy * cell + cell / 2, height - 0.015)
+            obj.location = ((lx0 + lx1) / 2, (ly0 + ly1) / 2, height - rz - 0.002)
             bpy.context.scene.collection.objects.link(obj)
             lamp_count += 1
         mat = {LIGHT: mats["lens"], FLICKER: mats["lens_flicker"], DEAD: mats["lens_dead"]}[kind]
         L0.mesh_object(f"TrofferLens_{kind}", bm, mat)
+    L0.mesh_object("TrofferHousing", hb, mats["housing"])
 
     return (gx0, gy0, gx1, gy1), v_edges, h_edges, cell, lamp_count
 
@@ -181,15 +210,16 @@ def main():
     ap.add_argument("--eye", type=float, default=1.62)
     ap.add_argument("--power", type=float, default=22.0, help="area lamp power per 2x4 troffer (W, Blender units)")
     ap.add_argument("--exposure", type=float, default=-0.4)
+    ap.add_argument("--lamp-radius", type=float, default=20.0, help="only troffers within this distance (m) get a lamp")
     ap.add_argument("--save-blend")
     args = ap.parse_args(argv)
 
     scene = L0.reset_scene()
     with open(args.layout) as f:
         layout = json.load(f)
-    bounds, v_edges, h_edges, cell, lamps = build(layout, args)
-
+    bounds, v_edges, h_edges, cell = layout_edges(layout)
     x, y, yaw = choose_camera(bounds, v_edges, h_edges, args)
+    _, _, _, _, lamps = build(layout, args, cam_xy=((x + 0.5) * cell, (y + 0.5) * cell))
     cam_data = bpy.data.cameras.new("Camera")
     cam_data.sensor_width = 36.0
     cam_data.lens = 18.0  # 90 degree horizontal FOV, a typical PC shooter default

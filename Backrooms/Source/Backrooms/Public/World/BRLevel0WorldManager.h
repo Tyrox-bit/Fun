@@ -12,6 +12,8 @@
 class ABRLevel0ChunkActor;
 class ABRGameState;
 class UBRLevel0Kit;
+class APostProcessVolume;
+class URectLightComponent;
 
 /**
  * Streams the effectively endless Level 0 around all observers on THIS machine.
@@ -33,6 +35,7 @@ public:
 	 */
 	static ABRLevel0WorldManager* FindOrSpawn(UWorld* World);
 
+	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
@@ -67,7 +70,11 @@ public:
 
 private:
 	bool TryInitialize();
-	void GatherObservers(std::vector<br::FChunkCoord>& OutAll, TArray<FIntPoint>& OutLocalViewers) const;
+	void GatherObservers(std::vector<br::FChunkCoord>& OutAll, TArray<FIntPoint>& OutLocalViewers, TArray<FVector>& OutLocalViewPoints) const;
+	/** Gives the N fixtures nearest to a local viewer real shadows; all others stay shadowless (cost control). */
+	void UpdateShadowBudget(const TArray<FVector>& LocalViewPoints);
+	/** Applies FBRUserPrefs to the post-process volume this manager owns. */
+	void ApplyUserPrefs();
 	void SpawnChunk(const br::FChunkCoord& Coord);
 	void DestroyChunk(const br::FChunkCoord& Coord);
 	void EnsurePostProcess();
@@ -79,4 +86,10 @@ private:
 	TMap<FIntPoint, TObjectPtr<ABRLevel0ChunkActor>> Chunks;
 
 	int64 ActiveSeed = 0;
+
+	/** Only set when this manager spawned the global volume; a map-authored volume is never modified. */
+	TWeakObjectPtr<APostProcessVolume> OwnedPostProcess;
+	TArray<TWeakObjectPtr<URectLightComponent>> ShadowedLights;
+	double NextShadowUpdateTime = 0.0;
+	FDelegateHandle PrefsChangedHandle;
 };

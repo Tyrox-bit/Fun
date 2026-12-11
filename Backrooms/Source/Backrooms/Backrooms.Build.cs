@@ -20,7 +20,13 @@ public class Backrooms : ModuleRules
 
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
-			"NavigationSystem"
+			"NavigationSystem",
+			// Code-defined interface (Slate), clipboard, local address for hosting, project version string.
+			"Slate",
+			"SlateCore",
+			"ApplicationCore",
+			"Sockets",
+			"EngineSettings"
 		});
 	}
 }

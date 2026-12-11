@@ -10,7 +10,11 @@ class UBRRulesetDefinition;
  * Server-only rules. Chooses the world seed and ruleset, validates the lore for that ruleset and
  * spawns players at safe cell centres (never inside walls or pillars: those sit on cell edges/corners).
  *
- * URL options:  ?Seed=<int64>  fixed seed (reproducible sessions, bug reports)
+ * URL options:
+ *   ?Seed=<int64>       fixed seed (reproducible sessions, bug reports)
+ *   ?Menu=1             title screen: no pawns, the HUD shows the main menu over the live world
+ *   ?Canon=<id>         canon ruleset chosen on the expedition screen (overrides the Ruleset asset)
+ *   ?MinTier=<0|1|2>    minimum verification tier (unverified, secondary, primary)
  */
 UCLASS()
 class BACKROOMS_API ABRGameMode : public AGameModeBase
@@ -34,7 +38,12 @@ public:
 
 	virtual void PreLogin(const FString& Options, const FString& Address, const FUniqueNetIdRepl& UniqueId, FString& ErrorMessage) override;
 
+	bool IsFrontEnd() const { return bFrontEnd; }
+
 private:
 	int64 ChosenSeed = 0;
+	bool bFrontEnd = false;
+	FString OptionCanon;
+	int32 OptionMinTier = -1;
 	int32 SpawnedPlayers = 0;
 };

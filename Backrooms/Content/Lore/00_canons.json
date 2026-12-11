@@ -3,6 +3,7 @@
   "canons": [
     {
       "id": "original-2019",
+      "summary": "The May 2019 /x/ thread. Predates level numbers, named entities and documented exits.",
       "title": "Original 2019 concept (4chan /x/)",
       "description": "The anonymous /x/ thread of May 2019 and the reply that introduced noclipping out of reality into the Backrooms. Predates level numbering, named entities and documented exits.",
       "sources": [
@@ -12,6 +13,7 @@
     },
     {
       "id": "wikidot",
+      "summary": "Collaborative wiki canon. Records stay unverified until a page revision is pinned.",
       "title": "Backrooms Wikidot",
       "description": "The collaborative Backrooms wiki on wikidot (backrooms-wiki.wikidot.com). Content changes over time: every record must pin a page revision before it can be marked primary.",
       "sources": [
@@ -20,6 +22,7 @@
     },
     {
       "id": "fandom-historical",
+      "summary": "Archived revisions of the Fandom wiki. Every record must pin a revision.",
       "title": "Backrooms Fandom wiki (historical revisions)",
       "description": "backrooms.fandom.com. Records must reference a specific historical revision (oldid) because the wiki has been rewritten repeatedly.",
       "sources": [
@@ -28,6 +31,7 @@
     },
     {
       "id": "kane-pixels",
+      "summary": "Found-footage web series, first upload 7 January 2022.",
       "title": "Kane Pixels / Kane Parsons web series",
       "description": "Found-footage web series starting with 'The Backrooms (Found Footage)', uploaded 2022-01-07. In-universe organisation: Async Research Institute.",
       "sources": [

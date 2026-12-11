@@ -20,6 +20,21 @@ void ABRGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
 	DOREPLIFETIME(ABRGameState, RulesetId);
 	DOREPLIFETIME(ABRGameState, CurrentLevelId);
 	DOREPLIFETIME(ABRGameState, bCeilingSetDressing);
+	DOREPLIFETIME(ABRGameState, CanonId);
+	DOREPLIFETIME(ABRGameState, MinTier);
+	DOREPLIFETIME(ABRGameState, bFrontEnd);
+}
+
+void ABRGameState::AddPlayerState(APlayerState* PlayerState)
+{
+	Super::AddPlayerState(PlayerState);
+	OnPartyChanged.Broadcast(PlayerState, true);
+}
+
+void ABRGameState::RemovePlayerState(APlayerState* PlayerState)
+{
+	OnPartyChanged.Broadcast(PlayerState, false);
+	Super::RemovePlayerState(PlayerState);
 }
 
 void ABRGameState::BeginPlay()
@@ -30,16 +45,18 @@ void ABRGameState::BeginPlay()
 	ABRLevel0WorldManager::FindOrSpawn(GetWorld());
 }
 
-void ABRGameState::InitWorld(int64 InSeed, FName InRulesetId, const FString& InLevelId, bool bInCeilingSetDressing)
+void ABRGameState::InitWorld(int64 InSeed, FName InRulesetId, const FString& InCanonId, EBRVerification InMinTier, const FString& InLevelId, bool bInCeilingSetDressing)
 {
 	check(HasAuthority());
 	WorldSeed = InSeed;
 	RulesetId = InRulesetId;
+	CanonId = InCanonId;
+	MinTier = static_cast<uint8>(InMinTier);
 	CurrentLevelId = InLevelId;
 	bCeilingSetDressing = bInCeilingSetDressing;
 	GenerationVersion = static_cast<int32>(br::GenerationVersion);
 	bHasWorldSeed = true;
-	UE_LOG(LogBackrooms, Log, TEXT("World initialised: seed=%lld ruleset=%s level=%s"), WorldSeed, *RulesetId.ToString(), *CurrentLevelId);
+	UE_LOG(LogBackrooms, Log, TEXT("World initialised: seed=%lld ruleset=%s canon=%s level=%s"), WorldSeed, *RulesetId.ToString(), *CanonId, *CurrentLevelId);
 }
 
 void ABRGameState::OnRep_WorldSeed()

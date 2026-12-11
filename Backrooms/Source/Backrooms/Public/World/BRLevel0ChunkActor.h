@@ -29,8 +29,14 @@ public:
 	void SetLightsActive(bool bActive);
 	bool AreLightsActive() const { return bLightsActive; }
 
-	/** Drives flickering tubes from a shared clock (server world time) so all players see the same flicker. */
-	void UpdateFlicker(double SharedTimeSeconds);
+	/**
+	 * Drives flickering tubes from a shared clock (server world time) so all players see the same flicker.
+	 * bSteady (accessibility "Reduce flicker"): faulty tubes stay on at their dimmed output instead of strobing.
+	 */
+	void UpdateFlicker(double SharedTimeSeconds, bool bSteady);
+
+	/** Appends the rect lights that are currently switched on (for shadow budgeting). */
+	void GetActiveLights(TArray<URectLightComponent*>& Out) const;
 
 	FIntPoint GetChunkCoord() const { return ChunkCoord; }
 	uint64 GetFingerprint() const { return Fingerprint; }

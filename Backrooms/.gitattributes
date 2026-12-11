@@ -9,6 +9,8 @@
 *.ogg filter=lfs diff=lfs merge=lfs -text
 # Small documentation images stay in plain git.
 docs/**/*.png -filter -diff -merge binary
+docs/**/*.jpg -filter -diff -merge binary
+*.ttf binary
 
 # Line endings: source files LF in the repo; Windows checkouts may convert.
 *.cpp text eol=lf

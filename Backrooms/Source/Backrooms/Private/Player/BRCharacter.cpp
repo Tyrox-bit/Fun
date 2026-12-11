@@ -15,6 +15,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Player/BRCharacterMovementComponent.h"
 #include "UObject/ConstructorHelpers.h"
+#include "UI/BRUserPrefs.h"
 
 namespace
 {
@@ -59,6 +60,25 @@ ABRCharacter::ABRCharacter(const FObjectInitializer& ObjectInitializer)
 		// Engine cylinder: 100 cm tall, 100 cm diameter, pivot at centre.
 		PlaceholderBody->SetRelativeScale3D(FVector(CapsuleRadius * 2.f / 100.f, CapsuleRadius * 2.f / 100.f, CapsuleHalfHeight * 2.f / 100.f));
 	}
+}
+
+void ABRCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	ApplyUserPrefs();
+	PrefsChangedHandle = FBRUserPrefs::OnChanged().AddUObject(this, &ABRCharacter::ApplyUserPrefs);
+}
+
+void ABRCharacter::EndPlay(const EEndPlayReason::Type Reason)
+{
+	FBRUserPrefs::OnChanged().Remove(PrefsChangedHandle);
+	Super::EndPlay(Reason);
+}
+
+void ABRCharacter::ApplyUserPrefs()
+{
+	// Field of view is a local, per-machine preference; remote copies of this pawn are never viewed through.
+	FirstPersonCamera->SetFieldOfView(FMath::Clamp(FBRUserPrefs::Get().FieldOfView, 80.f, 110.f));
 }
 
 UBRCharacterMovementComponent* ABRCharacter::GetBRMovement() const
@@ -189,17 +209,19 @@ void ABRCharacter::Input_Move(const FInputActionValue& Value)
 
 void ABRCharacter::Input_Look(const FInputActionValue& Value)
 {
-	const FVector2D Axis = Value.Get<FVector2D>() * MouseSensitivity;
+	const FBRUserPrefs& Prefs = FBRUserPrefs::Get();
+	const FVector2D Axis = Value.Get<FVector2D>() * MouseSensitivity * Prefs.MouseSensitivity;
 	AddControllerYawInput(Axis.X);
-	AddControllerPitchInput(Axis.Y);
+	AddControllerPitchInput(Prefs.bInvertY ? -Axis.Y : Axis.Y);
 }
 
 void ABRCharacter::Input_LookGamepad(const FInputActionValue& Value)
 {
 	const float Dt = GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.016f;
-	const FVector2D Axis = Value.Get<FVector2D>() * GamepadLookRateDegPerSec * Dt;
+	const FBRUserPrefs& Prefs = FBRUserPrefs::Get();
+	const FVector2D Axis = Value.Get<FVector2D>() * GamepadLookRateDegPerSec * Prefs.MouseSensitivity * Dt;
 	AddControllerYawInput(Axis.X);
-	AddControllerPitchInput(Axis.Y);
+	AddControllerPitchInput(Prefs.bInvertY ? -Axis.Y : Axis.Y);
 }
 
 void ABRCharacter::Input_SprintStarted(const FInputActionValue&)

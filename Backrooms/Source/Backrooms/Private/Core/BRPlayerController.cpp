@@ -4,7 +4,10 @@
 #include "Core/BRLog.h"
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
+#include "Components/InputComponent.h"
+#include "InputCoreTypes.h"
 #include "Lore/BRLoreSubsystem.h"
+#include "UI/BRHUD.h"
 #include "World/BRLevel0WorldManager.h"
 
 #include "BackroomsCore/CoreDefines.h"
@@ -20,6 +23,26 @@ void ABRPlayerController::BeginPlay()
 	if (IsLocalController())
 	{
 		SetInputMode(FInputModeGameOnly());
+	}
+}
+
+void ABRPlayerController::SetupInputComponent()
+{
+	Super::SetupInputComponent();
+	if (InputComponent)
+	{
+		// Bound on the controller, not the pawn: the menu must open while spectating or dead.
+		InputComponent->BindKey(EKeys::Escape, IE_Pressed, this, &ABRPlayerController::HandlePausePressed);
+		InputComponent->BindKey(EKeys::P, IE_Pressed, this, &ABRPlayerController::HandlePausePressed);
+		InputComponent->BindKey(EKeys::Gamepad_Special_Right, IE_Pressed, this, &ABRPlayerController::HandlePausePressed);
+	}
+}
+
+void ABRPlayerController::HandlePausePressed()
+{
+	if (ABRHUD* Hud = Cast<ABRHUD>(GetHUD()))
+	{
+		Hud->TogglePause();
 	}
 }
 

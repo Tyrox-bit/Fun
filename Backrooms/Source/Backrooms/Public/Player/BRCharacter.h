@@ -27,6 +27,8 @@ class BACKROOMS_API ABRCharacter : public ACharacter
 public:
 	ABRCharacter(const FObjectInitializer& ObjectInitializer);
 
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void NotifyControllerChanged() override;
@@ -63,6 +65,10 @@ protected:
 	TObjectPtr<UStaticMeshComponent> PlaceholderBody;
 
 private:
+	/** Applies FBRUserPrefs (field of view). Sensitivity and invert are read per input event. */
+	void ApplyUserPrefs();
+	FDelegateHandle PrefsChangedHandle;
+
 	void EnsureInputAssets();
 	void AddMappingContext();
 

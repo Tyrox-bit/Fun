@@ -23,6 +23,8 @@ POST_T = WALL_T + 0.004   # slightly proud of the wall faces: avoids coplanar z-
 PILLAR_T = 0.42
 TBAR_W = 0.024
 TBAR_D = 0.012
+TROFFER_FRAME = 0.028   # painted steel frame width around the diffuser
+TROFFER_RECESS = 0.035  # diffuser sits this far above the ceiling plane
 
 
 def reset_scene():
@@ -113,7 +115,8 @@ def _principled(mat):
     return nt, bsdf
 
 
-def pbr_material(name, prefix, size_m, box=False, normal_strength=1.0, tint=(1, 1, 1), macro=0.12, stain_attr=None):
+def pbr_material(name, prefix, size_m, box=False, normal_strength=1.0, tint=(1, 1, 1), macro=0.12, stain_attr=None,
+                 grime=0.0, bevel=0.0):
     """PBR material driven by object-space coordinates (= world metres for objects at the origin).
 
     size_m: physical size covered by one texture repeat. macro: strength of large-scale variation
@@ -189,12 +192,53 @@ def pbr_material(name, prefix, size_m, box=False, normal_strength=1.0, tint=(1, 
         stain.inputs["B"].default_value = (0.55, 0.42, 0.25, 1.0)
         color_out = stain.outputs["Result"]
 
+    if grime:
+        # Wall base grime: the bottom ~15 cm of real office walls is darker (shoes, vacuum, dust),
+        # broken up by noise so it never reads as a painted stripe. Mirrors MF_WallGrime in Unreal.
+        sz = N.new("ShaderNodeSeparateXYZ")
+        L.new(tc.outputs["Object"], sz.inputs["Vector"])
+        gnoise = N.new("ShaderNodeTexNoise")
+        gnoise.inputs["Scale"].default_value = 2.2
+        gnoise.inputs["Detail"].default_value = 8.0
+        L.new(tc.outputs["Object"], gnoise.inputs["Vector"])
+        hjit = N.new("ShaderNodeMath")
+        hjit.operation = "MULTIPLY_ADD"
+        L.new(gnoise.outputs["Fac"], hjit.inputs[0])
+        hjit.inputs[1].default_value = 0.16
+        hjit.inputs[2].default_value = 0.04
+        gr = N.new("ShaderNodeMapRange")
+        gr.inputs["From Min"].default_value = 0.0
+        gr.inputs["To Min"].default_value = 1.0
+        gr.inputs["To Max"].default_value = 0.0
+        L.new(sz.outputs["Z"], gr.inputs["Value"])
+        L.new(hjit.outputs["Value"], gr.inputs["From Max"])
+        gmix = N.new("ShaderNodeMix")
+        gmix.data_type = "RGBA"
+        gmix.blend_type = "MULTIPLY"
+        gfac = N.new("ShaderNodeMath")
+        gfac.operation = "MULTIPLY"
+        gfac.inputs[1].default_value = grime
+        L.new(gr.outputs["Result"], gfac.inputs[0])
+        L.new(gfac.outputs["Value"], gmix.inputs["Factor"])
+        L.new(color_out, gmix.inputs["A"])
+        gmix.inputs["B"].default_value = (0.62, 0.55, 0.42, 1.0)
+        color_out = gmix.outputs["Result"]
+
     L.new(color_out, bsdf.inputs["Base Color"])
     L.new(rough.outputs["Color"], bsdf.inputs["Roughness"])
     nmap = N.new("ShaderNodeNormalMap")
     nmap.inputs["Strength"].default_value = normal_strength
     L.new(nrm.outputs["Color"], nmap.inputs["Color"])
-    L.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
+    if bevel > 0.0:
+        # Rounded edges in the shader: real drywall corners are never knife sharp, and the thin
+        # highlight they catch is one of the strongest "this is a photo" cues.
+        bev = N.new("ShaderNodeBevel")
+        bev.samples = 6
+        bev.inputs["Radius"].default_value = bevel
+        L.new(nmap.outputs["Normal"], bev.inputs["Normal"])
+        L.new(bev.outputs["Normal"], bsdf.inputs["Normal"])
+    else:
+        L.new(nmap.outputs["Normal"], bsdf.inputs["Normal"])
     bsdf.inputs["Metallic"].default_value = 0.0
     return mat
 
@@ -208,7 +252,7 @@ def simple_material(name, color, roughness, metallic=0.0):
     return mat
 
 
-def emissive_lens_material(name, color, strength, camera_only=True):
+def emissive_lens_material(name, color, strength, camera_only=True, falloff=True):
     """Diffuser lens. When camera_only, the lens is only visible to camera rays and the area lamp
     does the actual lighting: avoids double counting and keeps the render noise low."""
     mat = bpy.data.materials.new(name)
@@ -221,6 +265,27 @@ def emissive_lens_material(name, color, strength, camera_only=True):
     emit = N.new("ShaderNodeEmission")
     emit.inputs["Color"].default_value = (*color, 1.0)
     emit.inputs["Strength"].default_value = strength
+    if falloff:
+        # Prismatic diffusers are brightest over the tubes and fall off towards the frame.
+        # Lens quads carry 0..1 UVs; d = distance to the nearest edge in UV space.
+        uvn = N.new("ShaderNodeUVMap")
+        sep = N.new("ShaderNodeSeparateXYZ")
+        L.new(uvn.outputs["UV"], sep.inputs["Vector"])
+        def edge(axis):
+            a = N.new("ShaderNodeMath"); a.operation = "PINGPONG"; a.inputs[1].default_value = 0.5
+            L.new(sep.outputs[axis], a.inputs[0])
+            return a.outputs["Value"]
+        mn = N.new("ShaderNodeMath"); mn.operation = "MINIMUM"
+        L.new(edge("X"), mn.inputs[0]); L.new(edge("Y"), mn.inputs[1])
+        rng = N.new("ShaderNodeMapRange")
+        rng.inputs["From Min"].default_value = 0.0
+        rng.inputs["From Max"].default_value = 0.22
+        rng.inputs["To Min"].default_value = 0.35
+        rng.inputs["To Max"].default_value = 1.0
+        L.new(mn.outputs["Value"], rng.inputs["Value"])
+        st = N.new("ShaderNodeMath"); st.operation = "MULTIPLY"; st.inputs[1].default_value = strength
+        L.new(rng.outputs["Result"], st.inputs[0])
+        L.new(st.outputs["Value"], emit.inputs["Strength"])
     if not camera_only:
         L.new(emit.outputs["Emission"], out.inputs["Surface"])
         return mat
@@ -238,12 +303,14 @@ def emissive_lens_material(name, color, strength, camera_only=True):
 def level0_materials():
     return {
         # Final colour targets are tuned here, not baked into the textures.
-        "wall": pbr_material("M_L0_Wallpaper", "L0_Wallpaper", 0.53, box=True, normal_strength=1.0, tint=(1.0, 0.97, 0.88), macro=0.10),
-        "carpet": pbr_material("M_L0_Carpet", "L0_Carpet", 0.60, normal_strength=1.4, macro=0.30),
+        "wall": pbr_material("M_L0_Wallpaper", "L0_Wallpaper", 0.53, box=True, normal_strength=1.0, tint=(1.0, 0.97, 0.88), macro=0.10,
+                             grime=0.35, bevel=0.006),
+        "carpet": pbr_material("M_L0_Carpet", "L0_Carpet", 0.60, normal_strength=1.4, tint=(1.06, 1.0, 0.80), macro=0.16),
         "ceiling": pbr_material("M_L0_CeilingTile", "L0_CeilingTile", TILE, normal_strength=0.8, macro=0.06, stain_attr="stain"),
         "metal": simple_material("M_L0_PaintedMetal", (0.80, 0.79, 0.74), 0.38),
+        "housing": simple_material("M_L0_TrofferHousing", (0.86, 0.85, 0.81), 0.32),
         "plenum": simple_material("M_L0_Plenum", (0.03, 0.03, 0.03), 0.9),
-        "lens": emissive_lens_material("M_L0_TrofferLens", (1.0, 0.97, 0.90), 9.0),
+        "lens": emissive_lens_material("M_L0_TrofferLens", (1.0, 0.965, 0.88), 11.0),
         "lens_flicker": emissive_lens_material("M_L0_TrofferLensFlicker", (0.85, 0.92, 1.0), 2.0),
-        "lens_dead": simple_material("M_L0_TrofferLensDead", (0.55, 0.55, 0.52), 0.3),
+        "lens_dead": simple_material("M_L0_TrofferLensDead", (0.42, 0.42, 0.40), 0.3),
     }

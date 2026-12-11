@@ -2,13 +2,16 @@
 
 #include "Core/BRGameState.h"
 #include "Core/BRLog.h"
+#include "Components/RectLightComponent.h"
 #include "Engine/PostProcessVolume.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "Algo/Sort.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "World/BRLevel0ChunkActor.h"
 #include "World/BRLevel0Kit.h"
+#include "UI/BRUserPrefs.h"
 
 static TAutoConsoleVariable<int32> CVarLevel0LightRadius(
 	TEXT("br.Level0.LightRadius"), -1,
@@ -143,7 +146,7 @@ void ABRLevel0WorldManager::EnsureChunksAround(const FVector& Location, int32 Ra
 	}
 }
 
-void ABRLevel0WorldManager::GatherObservers(std::vector<br::FChunkCoord>& OutAll, TArray<FIntPoint>& OutLocalViewers) const
+void ABRLevel0WorldManager::GatherObservers(std::vector<br::FChunkCoord>& OutAll, TArray<FIntPoint>& OutLocalViewers, TArray<FVector>& OutLocalViewPoints) const
 {
 	UWorld* World = GetWorld();
 	for (TActorIterator<APawn> It(World); It; ++It)
@@ -165,6 +168,7 @@ void ABRLevel0WorldManager::GatherObservers(std::vector<br::FChunkCoord>& OutAll
 			PC->GetPlayerViewPoint(ViewLocation, ViewRotation);
 			const FIntPoint C = WorldToChunk(ViewLocation);
 			OutLocalViewers.Add(C);
+			OutLocalViewPoints.Add(ViewLocation);
 			OutAll.emplace_back(C.X, C.Y); // spectators without a pawn still need a world around them
 		}
 	}
@@ -180,7 +184,8 @@ void ABRLevel0WorldManager::Tick(float DeltaSeconds)
 
 	std::vector<br::FChunkCoord> Observers;
 	TArray<FIntPoint> LocalViewers;
-	GatherObservers(Observers, LocalViewers);
+	TArray<FVector> LocalViewPoints;
+	GatherObservers(Observers, LocalViewers, LocalViewPoints);
 
 	const br::FStreamingPlan Plan = Streamer->Update(Observers);
 	for (const br::FChunkCoord& C : Plan.ToUnload)
@@ -196,6 +201,7 @@ void ABRLevel0WorldManager::Tick(float DeltaSeconds)
 	const int32 Radius = Override >= 0 ? Override : LightRadius;
 	const ABRGameState* GS = GetWorld()->GetGameState<ABRGameState>();
 	const double SharedTime = GS ? GS->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds();
+	const bool bSteadyLights = FBRUserPrefs::Get().bReduceFlicker;
 	for (const TPair<FIntPoint, TObjectPtr<ABRLevel0ChunkActor>>& Pair : Chunks)
 	{
 		bool bNear = false;
@@ -206,13 +212,90 @@ void ABRLevel0WorldManager::Tick(float DeltaSeconds)
 		if (Pair.Value)
 		{
 			Pair.Value->SetLightsActive(bNear);
-			Pair.Value->UpdateFlicker(SharedTime);
+			Pair.Value->UpdateFlicker(SharedTime, bSteadyLights);
 		}
 	}
+
+	// Re-ranking a few dozen lights is cheap, but toggling shadow casting re-creates render state: 5 Hz is plenty.
+	const double Now = GetWorld()->GetRealTimeSeconds();
+	if (Now >= NextShadowUpdateTime)
+	{
+		NextShadowUpdateTime = Now + 0.2;
+		UpdateShadowBudget(LocalViewPoints);
+	}
+}
+
+void ABRLevel0WorldManager::BeginPlay()
+{
+	Super::BeginPlay();
+	PrefsChangedHandle = FBRUserPrefs::OnChanged().AddUObject(this, &ABRLevel0WorldManager::ApplyUserPrefs);
+}
+
+void ABRLevel0WorldManager::UpdateShadowBudget(const TArray<FVector>& LocalViewPoints)
+{
+	if (Kit && Kit->bTroffersCastShadows)
+	{
+		return; // every fixture already casts shadows
+	}
+	const int32 Budget = GetNetMode() == NM_DedicatedServer ? 0 : FBRUserPrefs::Get().ShadowedLampCount();
+
+	TArray<URectLightComponent*> Candidates;
+	if (Budget > 0 && LocalViewPoints.Num() > 0)
+	{
+		for (const TPair<FIntPoint, TObjectPtr<ABRLevel0ChunkActor>>& Pair : Chunks)
+		{
+			if (Pair.Value) Pair.Value->GetActiveLights(Candidates);
+		}
+		auto DistSq = [&LocalViewPoints](const URectLightComponent* L)
+		{
+			double Best = TNumericLimits<double>::Max();
+			const FVector P = L->GetComponentLocation();
+			for (const FVector& V : LocalViewPoints) Best = FMath::Min(Best, FVector::DistSquared(P, V));
+			return Best;
+		};
+		const int32 Keep = FMath::Min(Budget, Candidates.Num());
+		if (Keep < Candidates.Num())
+		{
+			// Typically 20-60 active fixtures: a full sort is cheaper than being clever.
+			Algo::Sort(Candidates, [&DistSq](const URectLightComponent* A, const URectLightComponent* B) { return DistSq(A) < DistSq(B); });
+		}
+		Candidates.SetNum(Keep);
+	}
+
+	for (const TWeakObjectPtr<URectLightComponent>& Weak : ShadowedLights)
+	{
+		URectLightComponent* L = Weak.Get();
+		if (L && !Candidates.Contains(L)) L->SetCastShadows(false);
+	}
+	ShadowedLights.Reset();
+	for (URectLightComponent* L : Candidates)
+	{
+		if (!L->CastShadows) L->SetCastShadows(true);
+		ShadowedLights.Add(L);
+	}
+}
+
+void ABRLevel0WorldManager::ApplyUserPrefs()
+{
+	APostProcessVolume* Ppv = OwnedPostProcess.Get();
+	if (!Ppv)
+	{
+		return;
+	}
+	const FBRUserPrefs& Prefs = FBRUserPrefs::Get();
+	FPostProcessSettings& S = Ppv->Settings;
+	S.bOverride_AutoExposureBias = true;
+	S.AutoExposureBias = FMath::Clamp(Prefs.BrightnessEV, -2.f, 2.f);
+	S.bOverride_FilmGrainIntensity = true;
+	S.FilmGrainIntensity = Prefs.FilmGrainIntensity();
+	S.bOverride_MotionBlurAmount = true;
+	S.MotionBlurAmount = Prefs.bMotionBlur ? 0.35f : 0.f;
+	NextShadowUpdateTime = 0.0; // lamp-shadow budget may have changed: re-rank next tick
 }
 
 void ABRLevel0WorldManager::EndPlay(const EEndPlayReason::Type Reason)
 {
+	FBRUserPrefs::OnChanged().Remove(PrefsChangedHandle);
 	for (const TPair<FIntPoint, TObjectPtr<ABRLevel0ChunkActor>>& Pair : Chunks)
 	{
 		if (Pair.Value) Pair.Value->Destroy();
@@ -263,4 +346,6 @@ void ABRLevel0WorldManager::EnsurePostProcess()
 	S.FilmGrainIntensity = 0.0f;
 	S.bOverride_MotionBlurAmount = true;
 	S.MotionBlurAmount = 0.0f;
+	OwnedPostProcess = Ppv;
+	ApplyUserPrefs(); // brightness, grain and motion blur follow the player's settings
 }
