@@ -1,0 +1,68 @@
+{
+  "levels": [
+    {
+      "id": "frontrooms",
+      "canon": "original-2019",
+      "title": "Reality",
+      "verification": "secondary",
+      "isReality": true,
+      "appearance": "Ordinary reality. The original text describes leaving it by noclipping 'in the wrong areas'.",
+      "sources": [
+        {"url": "https://wikiwand.com/en/articles/The_Backrooms", "accessed": "2026-12-11", "note": "search summary"},
+        {"url": "https://www.pcgamer.com/noclipping-is-no-joke-the-strange-world-of-the-backrooms-explained", "accessed": "2026-12-11", "note": "search summary: premise described as noclipping out of reality"}
+      ]
+    },
+    {
+      "id": "backrooms",
+      "canon": "original-2019",
+      "number": "",
+      "title": "The Backrooms",
+      "verification": "secondary",
+      "sourceRevision": "4chan /x/ thread, May 2019 (original thread not archived in an accessible form; quoted via secondary sources)",
+      "appearance": "Mono-yellow, randomly segmented empty rooms, old moist carpet, fluorescent lights at maximum hum-buzz (paraphrase of the widely quoted reply; verbatim text still to be checked against an archive).",
+      "environment": "Approximately six hundred million square miles of randomly segmented empty rooms (quoted fragment).",
+      "survivalDifficulty": "not defined (classification systems came later)",
+      "entities": ["something-wandering"],
+      "resources": [],
+      "anomalies": [],
+      "entrances": ["Noclipping out of reality 'in the wrong areas'."],
+      "exits": ["None documented in the original text."],
+      "noKnownExit": true,
+      "implemented": true,
+      "sources": [
+        {"url": "https://wikiwand.com/en/articles/The_Backrooms", "accessed": "2026-12-11", "note": "search summary with quoted fragment"},
+        {"url": "https://knowyourmeme.com/memes/the-backrooms", "accessed": "2026-12-11", "note": "search summary"}
+      ]
+    }
+  ],
+  "transitions": [
+    {
+      "from": "frontrooms", "to": "backrooms", "canon": "original-2019",
+      "mechanism": "noclip", "conditions": ["noclip_wrong_area"], "availability": "rare",
+      "verification": "secondary",
+      "sources": [
+        {"url": "https://wikiwand.com/en/articles/The_Backrooms", "accessed": "2026-12-11", "note": "search summary"},
+        {"url": "https://www.pcgamer.com/noclipping-is-no-joke-the-strange-world-of-the-backrooms-explained", "accessed": "2026-12-11", "note": "search summary"}
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "something-wandering",
+      "canon": "original-2019",
+      "name": "Unidentified presence",
+      "verification": "unverified",
+      "appearance": "Not described. The original reply only warns about hearing 'something wandering around nearby' that has heard you (wording to be verified against an archive).",
+      "habitat": ["backrooms"],
+      "movement": "Not described.",
+      "detection": "Implied: hears the wanderer.",
+      "hostility": "Implied threat; not described.",
+      "behaviour": "Not described. Gameplay must not invent a body or attack pattern for this canon: represent it through sound only.",
+      "playerInteraction": "Not described.",
+      "audio": "Distant movement sounds (presentation choice, not lore).",
+      "sources": [
+        {"url": "https://wikiwand.com/en/articles/The_Backrooms", "accessed": "2026-12-11", "note": "not confirmed in the search summary; recalled from the widely circulated text, hence unverified"}
+      ]
+    }
+  ]
+}

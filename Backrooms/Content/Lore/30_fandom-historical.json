@@ -1,0 +1,32 @@
+{
+  "levels": [
+    {
+      "id": "0",
+      "canon": "fandom-historical",
+      "number": "0",
+      "title": "The Lobby",
+      "verification": "unverified",
+      "sourceRevision": "unknown - a specific oldid must be chosen and pinned",
+      "entities": [],
+      "exits": ["Breaking through a wall leads to Level 139 (search summary attributes this to the Fandom page; revision unknown)."],
+      "implemented": true,
+      "sources": [
+        {"url": "https://backrooms.fandom.com/wiki/Level_0", "accessed": "2026-12-11", "note": "not reachable; title and exit from search summary"}
+      ]
+    },
+    {
+      "id": "139",
+      "canon": "fandom-historical",
+      "number": "139",
+      "title": "unknown",
+      "verification": "unverified",
+      "sources": [
+        {"url": "https://backrooms.fandom.com/wiki/Level_0", "accessed": "2026-12-11", "note": "only referenced as an exit destination; page not read."}
+      ]
+    }
+  ],
+  "transitions": [
+    {"from": "0", "to": "139", "canon": "fandom-historical", "mechanism": "break_wall", "conditions": ["break_wall"], "availability": "conditional", "verification": "unverified",
+     "sources": [{"url": "https://backrooms.fandom.com/wiki/Level_0", "accessed": "2026-12-11", "note": "search summary"}]}
+  ]
+}

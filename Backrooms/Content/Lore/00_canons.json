@@ -1,0 +1,39 @@
+{
+  "_comment": "Canon registry. Each canon is a separate, explicitly selectable lore interpretation. Records of different canons are never merged automatically (see FLevelGraph::Build). Verification tiers: primary = checked against the original page/post/video with URL + revision; secondary = consistent in at least two independent secondary sources; unverified = single secondary source, search-engine summary or placeholder. As of 2026-12-11 the original wiki pages were NOT reachable from the build environment (network allowlist), so no record is primary yet.",
+  "canons": [
+    {
+      "id": "original-2019",
+      "title": "Original 2019 concept (4chan /x/)",
+      "description": "The anonymous /x/ thread of May 2019 and the reply that introduced noclipping out of reality into the Backrooms. Predates level numbering, named entities and documented exits.",
+      "sources": [
+        {"url": "https://wikiwand.com/en/articles/The_Backrooms", "accessed": "2026-12-11", "note": "search summary only: quotes 'approximately six hundred million square miles of randomly segmented empty rooms', attributes the reply to an anonymous poster on 2019-05-13"},
+        {"url": "https://knowyourmeme.com/memes/the-backrooms", "accessed": "2026-12-11", "note": "search summary only: thread on /x/ on 2019-05-12; image first posted 2018-04-21 in a cursed-images thread"}
+      ]
+    },
+    {
+      "id": "wikidot",
+      "title": "Backrooms Wikidot",
+      "description": "The collaborative Backrooms wiki on wikidot (backrooms-wiki.wikidot.com). Content changes over time: every record must pin a page revision before it can be marked primary.",
+      "sources": [
+        {"url": "http://backrooms-wiki.wikidot.com/", "accessed": "2026-12-11", "note": "not reachable from the build environment (DNS blocked by network allowlist)"}
+      ]
+    },
+    {
+      "id": "fandom-historical",
+      "title": "Backrooms Fandom wiki (historical revisions)",
+      "description": "backrooms.fandom.com. Records must reference a specific historical revision (oldid) because the wiki has been rewritten repeatedly.",
+      "sources": [
+        {"url": "https://backrooms.fandom.com/wiki/Level_0", "accessed": "2026-12-11", "note": "not reachable from the build environment (DNS blocked by network allowlist)"}
+      ]
+    },
+    {
+      "id": "kane-pixels",
+      "title": "Kane Pixels / Kane Parsons web series",
+      "description": "Found-footage web series starting with 'The Backrooms (Found Footage)', uploaded 2022-01-07. In-universe organisation: Async Research Institute.",
+      "sources": [
+        {"url": "https://knowyourmeme.com/memes/the-backrooms-found-footage", "accessed": "2026-12-11", "note": "search summary only"},
+        {"url": "https://kanepixelsbackrooms.fandom.com/wiki/Backrooms_(series)", "accessed": "2026-12-11", "note": "search summary only"}
+      ]
+    }
+  ]
+}

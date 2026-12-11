@@ -1,0 +1,49 @@
+{
+  "levels": [
+    {
+      "id": "frontrooms",
+      "canon": "wikidot",
+      "title": "The Frontrooms (baseline reality)",
+      "verification": "unverified",
+      "isReality": true,
+      "sources": [
+        {"url": "http://backrooms-wiki.wikidot.com/level-0", "accessed": "2026-12-11", "note": "page not reachable; search summaries say most wanderers enter Level 0 from the Frontrooms"}
+      ]
+    },
+    {
+      "id": "0",
+      "canon": "wikidot",
+      "number": "0",
+      "title": "Tutorial Level",
+      "verification": "unverified",
+      "sourceRevision": "unknown - page not read",
+      "appearance": "To be transcribed from the page. Expected (unverified): yellow wallpaper, damp carpet, fluorescent lighting, irregular empty rooms.",
+      "environment": "unknown",
+      "survivalDifficulty": "unknown - secondary mirrors disagree (Class 1 vs Class 2)",
+      "entities": [],
+      "entrances": ["Accidental noclipping out of reality (search summary)."],
+      "exits": ["Noclipping, leading to Level 1 (search summary; wiki of origin not confirmed)."],
+      "implemented": true,
+      "sources": [
+        {"url": "http://backrooms-wiki.wikidot.com/level-0", "accessed": "2026-12-11", "note": "not reachable from build environment"},
+        {"url": "https://www.goodreads.com/topic/show/22224911-level-0--tutorial-level", "accessed": "2026-12-11", "note": "roleplay mirror seen in search results; not authoritative"}
+      ]
+    },
+    {
+      "id": "1",
+      "canon": "wikidot",
+      "number": "1",
+      "title": "Habitable Zone",
+      "verification": "unverified",
+      "sources": [
+        {"url": "http://backrooms-wiki.wikidot.com/level-1", "accessed": "2026-12-11", "note": "not reachable; title from a roleplay mirror in search results. Exits not yet transcribed."}
+      ]
+    }
+  ],
+  "transitions": [
+    {"from": "frontrooms", "to": "0", "canon": "wikidot", "mechanism": "noclip", "conditions": ["noclip_out_of_reality"], "availability": "rare", "verification": "unverified",
+     "sources": [{"url": "http://backrooms-wiki.wikidot.com/level-0", "accessed": "2026-12-11", "note": "search summary"}]},
+    {"from": "0", "to": "1", "canon": "wikidot", "mechanism": "noclip", "conditions": ["noclip"], "availability": "conditional", "verification": "unverified",
+     "sources": [{"url": "http://backrooms-wiki.wikidot.com/level-0", "accessed": "2026-12-11", "note": "search summary; must be confirmed on the page"}]}
+  ]
+}

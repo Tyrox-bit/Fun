@@ -1,0 +1,40 @@
+{
+  "levels": [
+    {
+      "id": "backrooms",
+      "canon": "kane-pixels",
+      "title": "The Backrooms (as shown in 'The Backrooms (Found Footage)')",
+      "verification": "secondary",
+      "sourceRevision": "YouTube upload 2022-01-07",
+      "appearance": "Yellow office-like rooms comparable to the original image (to be described shot-by-shot from the video).",
+      "entities": ["kp-entity"],
+      "entrances": ["In the first video the camera operator falls into the space accidentally (to be confirmed against the video)."],
+      "exits": ["unknown"],
+      "implemented": true,
+      "sources": [
+        {"url": "https://knowyourmeme.com/memes/the-backrooms-found-footage", "accessed": "2026-12-11", "note": "search summary: uploaded 2022-01-07, ~9 minutes"},
+        {"url": "https://theghostinmymachine.com/2023/02/06/backrooms-found-footage-a-full-summary-of-the-kane-pixels-backrooms-universe-so-far/", "accessed": "2026-12-11", "note": "search summary"}
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "kp-entity",
+      "canon": "kane-pixels",
+      "name": "Unnamed entity (fan names vary)",
+      "verification": "unverified",
+      "appearance": "Tall dark figure pursuing the camera operator (to be described from the video). Sources disagree on its name: 'the Lifeform', 'Bacteria' (TV Tropes), 'Howler' in other fan works. No name may be shown in game until verified.",
+      "habitat": ["backrooms"],
+      "movement": "to be described from the video",
+      "detection": "to be described from the video",
+      "hostility": "Hostile: stalks/pursues the protagonist (search summaries).",
+      "behaviour": "to be described from the video",
+      "playerInteraction": "to be described from the video",
+      "audio": "to be described from the video",
+      "sources": [
+        {"url": "https://tvtropes.org/pmwiki/pmwiki.php/WebVideo/KanePixelsTheBackrooms", "accessed": "2026-12-11", "note": "search summary mentions 'Bacteria entity pursuing the camera operator'"},
+        {"url": "https://kanepixelsbackrooms.fandom.com/wiki/Backrooms_-_Report", "accessed": "2026-12-11", "note": "search summary refers to 'the Lifeform'"}
+      ]
+    }
+  ]
+}
