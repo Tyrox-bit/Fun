@@ -52,6 +52,12 @@ bool ABRLevel0WorldManager::TryInitialize()
 		return false; // clients: wait until the seed has replicated
 	}
 
+	if (!Kit)
+	{
+		Kit = LoadObject<UBRLevel0Kit>(nullptr, DefaultKitPath, nullptr, LOAD_NoWarn | LOAD_Quiet);
+		UE_LOG(LogBackrooms, Log, TEXT("Level 0 kit: %s"), Kit ? *Kit->GetPathName() : TEXT("none, using engine-cube fallback"));
+	}
+
 	br::FLevel0Params Params;
 	Params.bCeilingSetDressing = GS->AllowsCeilingSetDressing();
 	ActiveSeed = GS->GetWorldSeed();

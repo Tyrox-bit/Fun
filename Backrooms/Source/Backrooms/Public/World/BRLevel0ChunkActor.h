@@ -53,6 +53,11 @@ private:
 
 	TArray<uint32> LightFlickerSeeds; // 0 = steady light
 
+	/** Diffusers of flickering fixtures: per-instance custom data 0 scales their emissive (kit material). */
+	UPROPERTY()
+	TObjectPtr<UInstancedStaticMeshComponent> FlickerLensIsm;
+	TArray<int32> LightToFlickerLens; // INDEX_NONE for steady fixtures
+
 	FIntPoint ChunkCoord = FIntPoint::ZeroValue;
 	uint64 Fingerprint = 0;
 	bool bLightsActive = false;

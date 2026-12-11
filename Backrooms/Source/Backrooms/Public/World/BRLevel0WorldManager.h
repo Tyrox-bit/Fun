@@ -51,8 +51,12 @@ public:
 	/** Initialises from the GameState seed if possible. */
 	bool EnsureInitialized() { return Generator.IsValid() || TryInitialize(); }
 
+	/** Visual kit. If empty, DefaultKitPath is loaded; if that does not exist either, engine cubes are used. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level0")
 	TObjectPtr<UBRLevel0Kit> Kit;
+
+	/** Created by Tools/Unreal/setup_level0_assets.py. Cooked via DirectoriesToAlwaysCook (DefaultGame.ini). */
+	static constexpr const TCHAR* DefaultKitPath = TEXT("/Game/Level0/DA_Level0Kit.DA_Level0Kit");
 
 	/** Chunks (16 x 1.22 m = 19.5 m) kept around each observer. Radius 3 = 7x7 chunks = ~136 m square. */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Level0|Streaming", meta = (ClampMin = "1", ClampMax = "8"))

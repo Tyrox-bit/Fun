@@ -175,6 +175,9 @@ void ABRLevel0ChunkActor::Build(const br::FLevel0Chunk& Chunk, const br::FLevel0
 	UInstancedStaticMeshComponent* LensDeadIsm = MakeIsm(TEXT("TrofferLensesDead"), LensDeadP, false);
 	LensIsm->SetCastShadow(false);
 	LensFlickerIsm->SetCastShadow(false);
+	LensFlickerIsm->SetNumCustomDataFloats(1);
+	FlickerLensIsm = LensFlickerIsm;
+	LightToFlickerLens.Reset();
 
 	Lights.Reset();
 	LightFlickerSeeds.Reset();
@@ -204,8 +207,13 @@ void ABRLevel0ChunkActor::Build(const br::FLevel0Chunk& Chunk, const br::FLevel0
 			const FVector LensMin(X0 + 2, Y0 + 2, Height - 1.0);
 			const FVector LensMax(X0 + TileCm - 2, Y0 + Cell - 2, Height - 0.5);
 			UInstancedStaticMeshComponent* Target = Type == br::ECeilingTile::Light ? LensIsm : (Type == br::ECeilingTile::LightFlicker ? LensFlickerIsm : LensDeadIsm);
-			Target->AddInstance(FitBox(Type == br::ECeilingTile::LightDead ? LensDeadP : LensP, LensMin, LensMax));
+			const FBRKitPiece& LensPiece = Type == br::ECeilingTile::LightDead ? LensDeadP : (Type == br::ECeilingTile::LightFlicker ? LensFlickerP : LensP);
+			const int32 LensIndex = Target->AddInstance(FitBox(LensPiece, LensMin, LensMax));
 			if (Type == br::ECeilingTile::LightDead) continue;
+			if (Type == br::ECeilingTile::LightFlicker)
+			{
+				LensFlickerIsm->SetCustomDataValue(LensIndex, 0, 1.f, false);
+			}
 
 			URectLightComponent* Light = NewObject<URectLightComponent>(this);
 			Light->SetMobility(EComponentMobility::Movable);
@@ -226,9 +234,11 @@ void ABRLevel0ChunkActor::Build(const br::FLevel0Chunk& Chunk, const br::FLevel0
 			AddInstanceComponent(Light);
 			Lights.Add(Light);
 			LightFlickerSeeds.Add(Type == br::ECeilingTile::LightFlicker ? static_cast<uint32>(CellHash | 1u) : 0u);
+			LightToFlickerLens.Add(Type == br::ECeilingTile::LightFlicker ? LensIndex : INDEX_NONE);
 		}
 	}
 	TileIsm->MarkRenderStateDirty();
+	LensFlickerIsm->MarkRenderStateDirty();
 
 	// --- Suspended-ceiling T-bar grid: this chunk owns the lines on its west/south edges and inside it.
 	TArray<FTransform> BarT;
@@ -250,6 +260,15 @@ void ABRLevel0ChunkActor::SetLightsActive(bool bActive)
 	{
 		if (Light) Light->SetVisibility(bActive);
 	}
+	if (!bActive && FlickerLensIsm)
+	{
+		// Far away the tubes are only emissive: leave them lit rather than frozen mid-flicker.
+		for (const int32 LensIndex : LightToFlickerLens)
+		{
+			if (LensIndex != INDEX_NONE) FlickerLensIsm->SetCustomDataValue(LensIndex, 0, 1.f, false);
+		}
+		FlickerLensIsm->MarkRenderStateDirty();
+	}
 }
 
 void ABRLevel0ChunkActor::UpdateFlicker(double SharedTimeSeconds, bool bSteady)
@@ -264,6 +283,12 @@ void ABRLevel0ChunkActor::UpdateFlicker(double SharedTimeSeconds, bool bSteady)
 		if (Lights[I]->IsVisible() != bOn)
 		{
 			Lights[I]->SetVisibility(bOn);
+			// The diffuser follows its tube; a faint afterglow reads as a real fluorescent dropping out.
+			const int32 LensIndex = LightToFlickerLens.IsValidIndex(I) ? LightToFlickerLens[I] : INDEX_NONE;
+			if (FlickerLensIsm && LensIndex != INDEX_NONE)
+			{
+				FlickerLensIsm->SetCustomDataValue(LensIndex, 0, bOn ? 1.f : 0.06f, true);
+			}
 		}
 	}
 }
