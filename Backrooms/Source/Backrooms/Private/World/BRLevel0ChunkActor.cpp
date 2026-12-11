@@ -66,6 +66,24 @@ FTransform ABRLevel0ChunkActor::FitBox(const FBRKitPiece& Piece, const FVector& 
 	return FTransform(Rotation, Location, Scale);
 }
 
+FTransform ABRLevel0ChunkActor::DisplacedPanelOffset(const br::FCeilingPanelPose& Pose, double X0, double Y0, double Height)
+{
+	// The panel stays on the grid along its pivot edge and is tipped up about that edge. Rotating the vector
+	// from the pivot into the panel by the angle below lifts the far edge by RaiseMm.
+	const double Angle = FMath::Asin(FMath::Clamp(Pose.RaiseMm / 10.0 / TileCm, 0.0, 0.5));
+	FVector Pivot;
+	FQuat Rotation;
+	switch (Pose.PivotEdge)
+	{
+	case br::FCeilingPanelPose::West:  Pivot = FVector(X0, Y0, Height);          Rotation = FQuat(FVector::YAxisVector, -Angle); break;
+	case br::FCeilingPanelPose::East:  Pivot = FVector(X0 + TileCm, Y0, Height); Rotation = FQuat(FVector::YAxisVector, Angle); break;
+	case br::FCeilingPanelPose::South: Pivot = FVector(X0, Y0, Height);          Rotation = FQuat(FVector::XAxisVector, Angle); break;
+	default:                           Pivot = FVector(X0, Y0 + TileCm, Height); Rotation = FQuat(FVector::XAxisVector, -Angle); break;
+	}
+	// Applied after the panel's own transform: move the pivot to the origin, rotate, move back.
+	return FTransform(-Pivot) * FTransform(Rotation) * FTransform(Pivot);
+}
+
 UInstancedStaticMeshComponent* ABRLevel0ChunkActor::MakeIsm(const TCHAR* Name, const FBRKitPiece& Piece, bool bCollision)
 {
 	UInstancedStaticMeshComponent* Ism = NewObject<UInstancedStaticMeshComponent>(this, Name);
@@ -192,13 +210,17 @@ void ABRLevel0ChunkActor::Build(const br::FLevel0Chunk& Chunk, const br::FLevel0
 			{
 				for (int32 Ty = 0; Ty < 2; ++Ty)
 				{
-					const int32 Sub = Tx * 2 + Ty;
-					if (bTroffer && Tx == 0) continue;
-					if (Type == br::ECeilingTile::Missing && Sub == static_cast<int32>(CellHash % 4)) continue;
+					// Panel decisions come from the core, so the look-dev renderer builds the same ceiling.
+					const br::ECeilingPanel Panel = Chunk.Panel(Lx, Ly, Tx, Ty);
+					if (Panel == br::ECeilingPanel::Troffer || Panel == br::ECeilingPanel::Missing) continue;
 					const double X0 = Lx * Cell + Tx * TileCm, Y0 = Ly * Cell + Ty * TileCm;
-					const int32 Index = TileIsm->AddInstance(FitBox(TileP, FVector(X0, Y0, Height), FVector(X0 + TileCm, Y0 + TileCm, Height + 1.5)));
-					const bool bStained = Type == br::ECeilingTile::Stained && Sub == static_cast<int32>((CellHash >> 3) % 4);
-					TileIsm->SetCustomDataValue(Index, 0, bStained ? 1.f : 0.f, false);
+					FTransform T = FitBox(TileP, FVector(X0, Y0, Height), FVector(X0 + TileCm, Y0 + TileCm, Height + 1.5));
+					if (Panel == br::ECeilingPanel::Displaced)
+					{
+						T = T * DisplacedPanelOffset(Chunk.DisplacedPanelPose(Lx, Ly), X0, Y0, Height);
+					}
+					const int32 Index = TileIsm->AddInstance(T);
+					TileIsm->SetCustomDataValue(Index, 0, Panel == br::ECeilingPanel::Stained ? 1.f : 0.f, false);
 				}
 			}
 			if (!bTroffer) continue;

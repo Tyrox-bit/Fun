@@ -265,9 +265,65 @@ TEST_CASE("Level 0: strict mode disables ceiling set dressing")
     const FLevel0Generator Gen(5, P);
     for (int64 I = 0; I < 10; ++I)
     {
-        for (ECeilingTile T : Gen.GenerateChunk(I, -I).Ceiling)
+        const FLevel0Chunk C = Gen.GenerateChunk(I, -I);
+        for (ECeilingTile T : C.Ceiling)
         {
             CHECK(T == ECeilingTile::Plain || T == ECeilingTile::Light);
         }
+        for (ECeilingPanel T : C.Panels)
+        {
+            CHECK(T == ECeilingPanel::Tile || T == ECeilingPanel::Troffer);
+        }
     }
+}
+
+TEST_CASE("Level 0: ceiling panels follow their cell type; displaced panels are rare and physically sane")
+{
+    const FLevel0Generator Gen(0xCE111ull);
+    int32 PlainCells = 0, Displaced = 0;
+    for (int64 Cy = -3; Cy <= 3; ++Cy)
+    {
+        for (int64 Cx = -3; Cx <= 3; ++Cx)
+        {
+            const FLevel0Chunk C = Gen.GenerateChunk(Cx, Cy);
+            CHECK(C.Panels.size() == static_cast<size_t>(C.N) * C.N * 4);
+            for (int32 Ly = 0; Ly < C.N; ++Ly)
+            {
+                for (int32 Lx = 0; Lx < C.N; ++Lx)
+                {
+                    const ECeilingTile Type = C.Ceiling[Ly * C.N + Lx];
+                    int32 Count[static_cast<int32>(ECeilingPanel::Count)] = {};
+                    for (int32 Sub = 0; Sub < 4; ++Sub) ++Count[static_cast<int32>(C.Panels[(Ly * C.N + Lx) * 4 + Sub])];
+                    const int32 Troffers = Count[static_cast<int32>(ECeilingPanel::Troffer)];
+                    if (IsLightTile(Type))
+                    {
+                        // The 2 x 4 ft fixture fills exactly the west column.
+                        CHECK(C.Panel(Lx, Ly, 0, 0) == ECeilingPanel::Troffer);
+                        CHECK(C.Panel(Lx, Ly, 0, 1) == ECeilingPanel::Troffer);
+                        CHECK(Troffers == 2);
+                        CHECK(Count[static_cast<int32>(ECeilingPanel::Tile)] == 2);
+                        continue;
+                    }
+                    CHECK(Troffers == 0);
+                    CHECK(Count[static_cast<int32>(ECeilingPanel::Missing)] == (Type == ECeilingTile::Missing ? 1 : 0));
+                    CHECK(Count[static_cast<int32>(ECeilingPanel::Stained)] == (Type == ECeilingTile::Stained ? 1 : 0));
+                    const int32 D = Count[static_cast<int32>(ECeilingPanel::Displaced)];
+                    CHECK(D <= 1);
+                    CHECK(D == 0 || Type == ECeilingTile::Plain);
+                    if (Type == ECeilingTile::Plain) ++PlainCells;
+                    if (D == 1)
+                    {
+                        ++Displaced;
+                        const FCeilingPanelPose Pose = C.DisplacedPanelPose(Lx, Ly);
+                        CHECK(Pose.PivotEdge < 4);
+                        CHECK(Pose.RaiseMm >= PanelRaiseMinMm && Pose.RaiseMm <= PanelRaiseMaxMm);
+                    }
+                }
+            }
+        }
+    }
+    const double Rate = PlainCells > 0 ? static_cast<double>(Displaced) / PlainCells : 0.0;
+    std::printf("    (displaced panels: %d of %d plain cells = %.2f %%)\n", Displaced, PlainCells, Rate * 100.0);
+    CHECK(Displaced > 0);
+    CHECK(Rate > 0.015 && Rate < 0.045); // DisplacedPanelPerMille = 30
 }

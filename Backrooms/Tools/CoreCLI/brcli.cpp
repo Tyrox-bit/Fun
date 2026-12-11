@@ -262,6 +262,26 @@ namespace
                 {
                     Out << (I ? "," : "") << static_cast<int>(C.Ceiling[I]);
                 }
+                // Panels: one digit per 2 x 2 ft opening (ECeilingPanel), index ((ly * N + lx) * 4 + tx * 2 + ty).
+                Out << "],\n     \"panels\": \"";
+                for (ECeilingPanel T : C.Panels) Out << static_cast<int>(T);
+                Out << "\",\n     \"displaced\": [";
+                bool bFirstPanel = true;
+                for (int32 Ly = 0; Ly < C.N; ++Ly)
+                {
+                    for (int32 Lx = 0; Lx < C.N; ++Lx)
+                    {
+                        for (int32 Sub = 0; Sub < 4; ++Sub)
+                        {
+                            if (C.Panel(Lx, Ly, Sub / 2, Sub % 2) != ECeilingPanel::Displaced) continue;
+                            const FCeilingPanelPose Pose = C.DisplacedPanelPose(Lx, Ly);
+                            // [lx, ly, sub, pivotEdge (0 W, 1 E, 2 S, 3 N), raiseMm]
+                            Out << (bFirstPanel ? "" : ",") << "[" << Lx << "," << Ly << "," << Sub << ","
+                                << static_cast<int>(Pose.PivotEdge) << "," << Pose.RaiseMm << "]";
+                            bFirstPanel = false;
+                        }
+                    }
+                }
                 Out << "]}";
             }
         }

@@ -19,12 +19,43 @@ import bpy
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import level0_common as L0  # noqa: E402
 
-PLAIN, STAINED, MISSING, LIGHT, FLICKER, DEAD = range(6)
+PLAIN, STAINED, MISSING, LIGHT, FLICKER, DEAD = range(6)            # ECeilingTile
+PANEL_TILE, PANEL_STAINED, PANEL_MISSING, PANEL_DISPLACED, PANEL_TROFFER = range(5)  # ECeilingPanel
+PANEL_THICKNESS = 0.015
 
 
-def cell_hash(x, y):
-    h = (x * 73856093) ^ (y * 19349663)
-    return (h ^ (h >> 13)) & 0xFFFFFFFF
+def add_tipped_panel(bm, x0, y0, z, edge, raise_m, uv_layer):
+    """A 2x2 ft panel resting on its pivot edge (0 W, 1 E, 2 S, 3 N) with the opposite edge lifted by raise_m:
+    the same pose Unreal builds in ABRLevel0ChunkActor::DisplacedPanelOffset."""
+    t = L0.TILE
+    ang = math.asin(min(raise_m / t, 0.5))
+    c, s_ = math.cos(ang), math.sin(ang)
+
+    def pose(px, py, pz):
+        # distance from the pivot edge, measured into the panel, becomes horizontal run + lift
+        if edge == 0:
+            d = px - x0
+            return (x0 + d * c - pz * s_, py, z + d * s_ + pz * c)
+        if edge == 1:
+            d = x0 + t - px
+            return (x0 + t - d * c + pz * s_, py, z + d * s_ + pz * c)
+        if edge == 2:
+            d = py - y0
+            return (px, y0 + d * c - pz * s_, z + d * s_ + pz * c)
+        d = y0 + t - py
+        return (px, y0 + t - d * c + pz * s_, z + d * s_ + pz * c)
+
+    corners = [(x0, y0), (x0 + t, y0), (x0 + t, y0 + t), (x0, y0 + t)]
+    lo = [bm.verts.new(pose(x, y, 0.0)) for x, y in corners]
+    hi = [bm.verts.new(pose(x, y, PANEL_THICKNESS)) for x, y in corners]
+    faces = [bm.faces.new(list(reversed(lo)))]  # underside, facing down
+    for k in range(4):
+        a, b = k, (k + 1) % 4
+        faces.append(bm.faces.new([lo[a], lo[b], hi[b], hi[a]]))  # edges catch light from the troffers
+    for f in faces:
+        for loop in f.loops:
+            loop[uv_layer].uv = (loop.vert.co.x, loop.vert.co.y)
+    return faces
 
 
 def layout_edges(layout):
@@ -86,20 +117,25 @@ def build(layout, args, cam_xy=None):
     lens_cells = {LIGHT: [], FLICKER: [], DEAD: []}
     for c in chunks:
         ox, oy = c["cx"] * n, c["cy"] * n
+        panels = c["panels"]  # decided by the core (ECeilingPanel), identical to what Unreal builds
+        poses = {(lx, ly, sub): (edge, raise_mm) for lx, ly, sub, edge, raise_mm in c.get("displaced", [])}
         for i, tile in enumerate(c["ceiling"]):
-            gx, gy = ox + i % n, oy + i // n
-            hsh = cell_hash(gx, gy)
-            for tx in range(2):
-                for ty in range(2):
-                    sub = tx * 2 + ty
-                    if tile in lens_cells and tx == 0:
-                        continue  # troffer occupies the west tile column of the cell
-                    if tile == MISSING and sub == hsh % 4:
-                        continue
-                    x0 = gx * cell + tx * L0.TILE
-                    y0 = gy * cell + ty * L0.TILE
-                    f = L0.add_quad(bm, x0, y0, x0 + L0.TILE, y0 + L0.TILE, height, uv, facing_down=True)
-                    f[stain_layer] = 1.0 if (tile == STAINED and sub == (hsh >> 3) % 4) else 0.0
+            lx, ly = i % n, i // n
+            gx, gy = ox + lx, oy + ly
+            for sub in range(4):
+                kind = int(panels[i * 4 + sub])
+                if kind in (PANEL_MISSING, PANEL_TROFFER):
+                    continue
+                tx, ty = sub // 2, sub % 2
+                x0 = gx * cell + tx * L0.TILE
+                y0 = gy * cell + ty * L0.TILE
+                if kind == PANEL_DISPLACED:
+                    edge, raise_mm = poses[(lx, ly, sub)]
+                    faces = add_tipped_panel(bm, x0, y0, height, edge, raise_mm / 1000.0, uv)
+                else:
+                    faces = [L0.add_quad(bm, x0, y0, x0 + L0.TILE, y0 + L0.TILE, height, uv, facing_down=True)]
+                for f in faces:
+                    f[stain_layer] = 1.0 if kind == PANEL_STAINED else 0.0
             if tile in lens_cells:
                 lens_cells[tile].append((gx, gy))
     L0.mesh_object("CeilingTiles", bm, mats["ceiling"])
@@ -162,6 +198,8 @@ def build(layout, args, cam_xy=None):
 
 def choose_camera(bounds, v_edges, h_edges, args):
     gx0, gy0, gx1, gy1 = bounds
+    if args.at:
+        return args.at[0], args.at[1], args.yaw if args.yaw is not None else 90.0  # exact shot, no search
     if args.cell:
         cx, cy = args.cell
     else:
@@ -220,7 +258,8 @@ def main():
     ap.add_argument("--samples", type=int, default=96)
     ap.add_argument("--width", type=int, default=1280)
     ap.add_argument("--height", type=int, default=720)
-    ap.add_argument("--cell", type=int, nargs=2)
+    ap.add_argument("--cell", type=int, nargs=2, help="search for a good view around this cell")
+    ap.add_argument("--at", type=int, nargs=2, help="put the camera exactly in this cell (use with --yaw)")
     ap.add_argument("--yaw", type=float)
     ap.add_argument("--pitch", type=float, default=-3.0)
     ap.add_argument("--eye", type=float, default=1.62)

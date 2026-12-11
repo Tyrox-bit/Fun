@@ -44,6 +44,8 @@ public:
 private:
 	UInstancedStaticMeshComponent* MakeIsm(const TCHAR* Name, const FBRKitPiece& Piece, bool bCollision);
 	static FTransform FitBox(const FBRKitPiece& Piece, const FVector& Min, const FVector& Max, bool bRotate90 = false);
+	/** Chunk-local rigid transform that tips a ceiling panel at (X0, Y0) up about its pivot edge. */
+	static FTransform DisplacedPanelOffset(const br::FCeilingPanelPose& Pose, double X0, double Y0, double Height);
 
 	UPROPERTY()
 	TObjectPtr<USceneComponent> Root;

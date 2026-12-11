@@ -48,9 +48,27 @@ namespace br
         for (uint8_t V : WallV) H = HashCombine(H, V);
         for (uint8_t V : WallH) H = HashCombine(H, V);
         for (ECeilingTile T : Ceiling) H = HashCombine(H, static_cast<uint64>(T));
+        for (ECeilingPanel T : Panels) H = HashCombine(H, static_cast<uint64>(T));
         for (const auto& [X, Y] : Pillars) H = HashValues(H, X, Y);
         for (const auto& [X, Y] : CornerPosts) H = HashValues(H, X, Y);
         return H;
+    }
+
+    namespace
+    {
+        // Per-cell hash for ceiling panel decisions. Bits: [0,2) missing panel, [3,5) stained panel,
+        // [6,8) displaced panel, [9,11) pivot edge, [12,..) lift. Kept identical to the first engine version.
+        uint64 PanelCellHash(uint64 ChunkSeed, int32 Lx, int32 Ly) { return HashValues(ChunkSeed, Lx, Ly); }
+        constexpr uint64 SaltDisplaced = 0xD15B1ACEull;
+    }
+
+    FCeilingPanelPose FLevel0Chunk::DisplacedPanelPose(int32 Lx, int32 Ly) const
+    {
+        const uint64 H = PanelCellHash(Seed, Lx, Ly);
+        FCeilingPanelPose Pose;
+        Pose.PivotEdge = static_cast<uint8_t>((H >> 9) % 4);
+        Pose.RaiseMm = PanelRaiseMinMm + static_cast<int32>((H >> 12) % static_cast<uint64>(PanelRaiseMaxMm - PanelRaiseMinMm + 1));
+        return Pose;
     }
 
     FLevel0Generator::FLevel0Generator(uint64 InWorldSeed, const FLevel0Params& InParams)
@@ -369,6 +387,35 @@ namespace br
             for (int32 Ly = 1; Ly < N; Ly += 2)
                 for (int32 Lx = 1; Lx < N; Lx += 2)
                     C.Ceiling[Ly * N + Lx] = ECeilingTile::Light;
+        }
+
+        // Step 7: panels. One decision per cell from a cell hash, so the result never depends on iteration order.
+        C.Panels.assign(static_cast<size_t>(N) * N * 4, ECeilingPanel::Tile);
+        for (int32 Ly = 0; Ly < N; ++Ly)
+        {
+            for (int32 Lx = 0; Lx < N; ++Lx)
+            {
+                const ECeilingTile Type = C.Ceiling[Ly * N + Lx];
+                const uint64 H = PanelCellHash(C.Seed, Lx, Ly);
+                auto At = [&](int32 Sub) -> ECeilingPanel& { return C.Panels[(Ly * N + Lx) * 4 + Sub]; };
+                if (IsLightTile(Type))
+                {
+                    At(0) = ECeilingPanel::Troffer; // Tx = 0, Ty = 0
+                    At(1) = ECeilingPanel::Troffer; // Tx = 0, Ty = 1
+                }
+                else if (Type == ECeilingTile::Missing)
+                {
+                    At(static_cast<int32>(H % 4)) = ECeilingPanel::Missing;
+                }
+                else if (Type == ECeilingTile::Stained)
+                {
+                    At(static_cast<int32>((H >> 3) % 4)) = ECeilingPanel::Stained;
+                }
+                else if (P.bCeilingSetDressing && HashChance(HashValues(H, SaltDisplaced), P.DisplacedPanelPerMille))
+                {
+                    At(static_cast<int32>((H >> 6) % 4)) = ECeilingPanel::Displaced;
+                }
+            }
         }
         return C;
     }

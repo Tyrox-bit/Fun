@@ -49,6 +49,7 @@ namespace br
         uint32 PillarRoomPerMille = 90;
         uint32 PillarPerMille = 450;
         bool bCeilingSetDressing = true;   // stained/missing tiles, flickering/dead tubes (presentation, not lore)
+        uint32 DisplacedPanelPerMille = 30; // plain cells with one ceiling panel pushed up off the grid (set dressing)
 
         // Physical dimensions used by the engine layer (millimetres).
         int32 CellSizeMm = 1219;
@@ -62,6 +63,23 @@ namespace br
     {
         return T == ECeilingTile::Light || T == ECeilingTile::LightFlicker || T == ECeilingTile::LightDead;
     }
+
+    /**
+     * What sits in one 2 x 2 ft opening of the suspended ceiling grid. Every cell has 2 x 2 panels; a troffer fills
+     * the west column (Tx = 0) of its cell. Decided by the core so that every renderer builds the same ceiling.
+     */
+    enum class ECeilingPanel : uint8_t { Tile = 0, Stained, Missing, Displaced, Troffer, Count };
+
+    /** A displaced panel rests on one edge of the grid; the opposite edge is lifted by RaiseMm. */
+    struct FCeilingPanelPose
+    {
+        enum EEdge : uint8_t { West = 0, East, South, North };
+        uint8_t PivotEdge = West;
+        int32 RaiseMm = 0;
+    };
+
+    inline constexpr int32 PanelRaiseMinMm = 12;
+    inline constexpr int32 PanelRaiseMaxMm = 71;
 
     struct FWallSegment
     {
@@ -82,6 +100,8 @@ namespace br
         std::vector<uint8_t> WallH;
         std::vector<FWallSegment> Walls;          // merged runs of owned wall edges
         std::vector<ECeilingTile> Ceiling;        // per cell
+        /** Per panel, index = PanelIndex(LocalX, LocalY, Tx, Ty). Tx/Ty: 0 = west/south half of the cell. */
+        std::vector<ECeilingPanel> Panels;
         std::vector<std::pair<int64, int64>> Pillars; // global corner coordinates
         /**
          * Small square posts that close the notch where walls meet at an L, T or X junction.
@@ -93,6 +113,11 @@ namespace br
         int32 RepairOpenings = 0;
         bool bCeilingSolved = false;
         uint32 CeilingBacktracks = 0;
+
+        static int32 PanelIndex(int32 N, int32 Lx, int32 Ly, int32 Tx, int32 Ty) { return (Ly * N + Lx) * 4 + Tx * 2 + Ty; }
+        ECeilingPanel Panel(int32 Lx, int32 Ly, int32 Tx, int32 Ty) const { return Panels[PanelIndex(N, Lx, Ly, Tx, Ty)]; }
+        /** Pose of a Displaced panel in cell (Lx, Ly). Only meaningful where Panel(...) == Displaced. */
+        BACKROOMSCORE_API FCeilingPanelPose DisplacedPanelPose(int32 Lx, int32 Ly) const;
 
         int64 OriginCellX() const { return ChunkX * N; }
         int64 OriginCellY() const { return ChunkY * N; }
