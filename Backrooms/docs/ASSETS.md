@@ -40,6 +40,9 @@ mood, scale and materials, not the game renderer.
 |---|---|
 | ![before](images/level0_lookdev_before.jpg) | ![v0.1.0](images/level0_lookdev_v0.1.0.jpg) |
 
+![corridor, seed 4242](images/level0_lookdev_corridor.jpg)
+<sub>Seed 4242, camera chosen automatically by the renderer (medium-depth view, turned towards the open side).</sub>
+
 ## Yellow hazmat character: not produced yet (honest status)
 
 A believable full-body first-person character needs a sculpted, retopologised, UV-unwrapped and rigged mesh

@@ -8,7 +8,7 @@ an endless deterministic Level 0, and lore that keeps its canons apart.
 
 | | |
 |---|---|
-| ![menu](docs/design/ui_menu.jpg) | ![setup](docs/design/ui_lobby.jpg) |
+| ![corridor](docs/images/level0_lookdev_corridor.jpg) | ![menu](docs/design/ui_menu.jpg) |
 
 ## Status: v0.1.0 (pre-alpha)
 

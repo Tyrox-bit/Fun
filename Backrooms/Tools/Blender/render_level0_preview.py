@@ -192,8 +192,24 @@ def choose_camera(bounds, v_edges, h_edges, args):
                 if best is None or score > best[0]:
                     best = (score, x, y, d)
     _, x, y, d = best
-    yaw = args.yaw if args.yaw is not None else d * 90.0 + 14.0
-    return x, y, yaw
+    if args.yaw is not None:
+        return x, y, args.yaw
+    # Turn slightly (14 deg) towards the more open side: a wall right next to the lens fills half the frame.
+    sx, sy = [(1, 0), (0, 1), (-1, 0), (0, -1)][d]
+    lx, ly = -sy, sx  # left of the view direction
+
+    def wall_towards(qx, qy, dx, dy):
+        if dx == 1:
+            return (qx + 1, qy) in v_edges
+        if dx == -1:
+            return (qx, qy) in v_edges
+        if dy == 1:
+            return (qx, qy + 1) in h_edges
+        return (qx, qy) in h_edges
+
+    left = sum(wall_towards(x + sx * k, y + sy * k, lx, ly) for k in range(0, 3))
+    right = sum(wall_towards(x + sx * k, y + sy * k, -lx, -ly) for k in range(0, 3))
+    return x, y, d * 90.0 + (14.0 if left <= right else -14.0)
 
 
 def main():
