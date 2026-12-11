@@ -1,0 +1,77 @@
+# BackroomsCore: unit tests, lore validation and cross-compiler determinism.
+# The Unreal module is not built here (no Unreal Engine on hosted runners).
+name: backrooms-core
+
+on:
+  push:
+    paths: ["Backrooms/**", ".github/workflows/backrooms-core.yml"]
+  pull_request:
+    paths: ["Backrooms/**", ".github/workflows/backrooms-core.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: gcc-release, os: ubuntu-24.04, cc: gcc, cxx: g++, flags: "" }
+          - { name: clang-release, os: ubuntu-24.04, cc: clang, cxx: clang++, flags: "" }
+          - { name: clang-fast-math, os: ubuntu-24.04, cc: clang, cxx: clang++, flags: "-ffast-math" }
+          - { name: msvc-release, os: windows-2022, cc: "", cxx: "", flags: "" }
+    defaults:
+      run:
+        working-directory: Backrooms
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        shell: bash
+        run: |
+          if [ -n "${{ matrix.cxx }}" ]; then export CC=${{ matrix.cc }} CXX=${{ matrix.cxx }}; fi
+          # Only override CMAKE_CXX_FLAGS when needed: an empty value would drop MSVC's defaults.
+          extra=()
+          if [ -n "${{ matrix.flags }}" ]; then extra+=("-DCMAKE_CXX_FLAGS=${{ matrix.flags }}"); fi
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "${extra[@]}" \
+            -DCMAKE_RUNTIME_OUTPUT_DIRECTORY="$PWD/bin" \
+            -DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE="$PWD/bin"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Unit tests and lore validation
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Export reference layout
+        shell: bash
+        run: |
+          ./bin/brcli level0-export 1337 -6 -6 12 12 layout.json
+          ./bin/brcli level0-export 0xC0FFEE -3 -3 6 6 layout2.json
+          cmake -E sha256sum layout.json layout2.json | tee layout.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: layout-${{ matrix.name }}
+          path: Backrooms/layout.sha256
+
+  determinism:
+    name: identical layout on every compiler
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: layout-*
+      - name: Compare hashes
+        run: |
+          for f in layout-*/layout.sha256; do echo "== $f"; cat "$f"; done
+          n=$(cat layout-*/layout.sha256 | awk '{print $1}' | sort -u | wc -l)
+          if [ "$n" -ne 2 ]; then
+            echo "::error::Level 0 generation differs between compilers: multiplayer would desync."
+            exit 1
+          fi
+          echo "All compilers produced byte-identical layouts."

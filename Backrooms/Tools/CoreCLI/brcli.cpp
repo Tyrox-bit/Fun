@@ -228,7 +228,7 @@ namespace
         const int32 Cw = std::atoi(Argv[5]), Ch = std::atoi(Argv[6]);
         const FLevel0Generator Gen(Seed);
         const FLevel0Params& P = Gen.Params();
-        std::ofstream Out(Argv[7]);
+        std::ofstream Out(Argv[7], std::ios::binary); // binary: identical bytes (LF) on every OS, for hash comparison
         if (!Out) return 1;
         Out << "{\n  \"generationVersion\": " << GenerationVersion << ",\n  \"worldSeed\": \"" << Seed << "\",\n"
             << "  \"cellSizeMm\": " << P.CellSizeMm << ", \"ceilingHeightMm\": " << P.CeilingHeightMm

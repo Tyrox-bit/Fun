@@ -220,7 +220,7 @@ def build_surface_material(textures):
     orm = g.sample(2, "ORM", textures.get("T_L0_Wallpaper_ORM"), use_world, unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
 
     # Macro variation: a very large, low-contrast world-space mask breaks tiling at distance.
-    macro_uv = g.op(unreal.MaterialExpressionDivide, 4, horizontal, g.scalar(4, "MacroSizeCm", 900.0))
+    macro_uv = g.op(unreal.MaterialExpressionDivide, 4, horizontal, g.scalar(4, "MacroSizeCm", 200.0))
     macro = g.sample(3, "Macro", textures.get("T_Macro_Variation"), macro_uv, unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
     macro_r = g.mask(2, macro, r=True)
     macro_amt = g.scalar(2, "MacroAmount", 0.12)
