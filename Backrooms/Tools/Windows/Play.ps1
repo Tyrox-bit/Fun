@@ -2,8 +2,9 @@
 $ErrorActionPreference = 'Continue'
 . (Join-Path $PSScriptRoot 'Common.ps1')
 
-$UE = Find-UnrealEngine
-if (-not $UE) { Write-Problem 'Unreal Engine 5.7 nicht gefunden. Erst Setup.bat ausfuehren.'; exit 1 }
+$Engine = Find-UnrealEngine
+if (-not $Engine) { Write-Problem 'Keine Unreal Engine ab 5.7 gefunden. Erst Setup.bat ausfuehren.'; exit 1 }
+$UE = $Engine.Root
 if (-not (Test-Path (Join-Path $Root 'Saved\SetupDone.txt'))) {
     Write-Problem 'Das Setup ist noch nicht durchgelaufen. Erst Setup.bat ausfuehren.'
     exit 1

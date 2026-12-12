@@ -46,9 +46,10 @@ Render a top-down map of the generator output:
 ./build/brcli level0-map 1337 -4 -4 8 8 map.ppm 6 --grid
 ```
 
-## Run the game (Windows, Unreal Engine 5.7)
+## Run the game (Windows, Unreal Engine 5.7 or newer)
 
-1. Install **Unreal Engine 5.7** (Epic Games Launcher → Unreal Engine → Library).
+1. Install **Unreal Engine 5.7 or newer** (Epic Games Launcher → Unreal Engine → Library). `Setup.bat` picks the
+   newest installed version and points the project at it.
 2. Double-click **`Setup.bat`**. It installs what is missing (after asking), generates the art, compiles and
    sets up the assets. If the compile fails, send `Saved/Logs/Build.log`.
 3. Double-click **`Spielen.bat`**.

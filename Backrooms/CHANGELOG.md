@@ -5,7 +5,8 @@ Versioning: see `docs/ROADMAP.md`. Each entry separates what was **verified** fr
 ## 0.1.4 — One-click Windows setup (2026-12-12)
 
 ### Added
-- `Setup.bat` / `Tools/Windows/Setup.ps1`: finds Unreal Engine 5.7 (registry, launcher manifest, default path),
+- `Setup.bat` / `Tools/Windows/Setup.ps1`: finds the newest installed Unreal Engine 5.x ≥ 5.7 (registry,
+  launcher manifest, default path, or `BACKROOMS_UE_ROOT`) and sets the project's `EngineAssociation` to it,
   checks Visual Studio 2022 with C++ (vswhere) and offers to install or extend it with winget or the VS
   Installer. It also checks Python 3 (skipping the Microsoft Store placeholder) and Blender, offering winget
   installs for both. Then it generates the art, builds `BackroomsEditor` with `Build.bat` and runs the asset
@@ -22,6 +23,8 @@ Versioning: see `docs/ROADMAP.md`. Each entry separates what was **verified** fr
 - All three PowerShell scripts parse without errors in PowerShell 7.7. On Linux, Setup.ps1 stops cleanly at step 1
   ("Unreal Engine 5.7 not found") and writes `Setup.log`. The Blender export works with Blender's options in
   argv. The asset script passes the mock dry run with and without the quit flag.
+- Engine choice tested with fake install folders 5.6/5.7/5.9: 5.9 was picked, 5.6 rejected, and the `.uproject`
+  was rewritten to 5.9.
 - **Not verified:** the scripts have not run on Windows yet, and nothing in Unreal has been compiled yet.
 
 ## 0.1.3 — Ceiling panels from the core, dust lines (2026-12-12)

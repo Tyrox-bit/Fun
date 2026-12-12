@@ -1,6 +1,6 @@
 ﻿# One-click setup for BACKROOMS on Windows: checks/installs the tools, generates the art, compiles the
 # game and creates the Unreal assets. Start it with Setup.bat in the Backrooms folder.
-# The only thing it cannot install is Unreal Engine 5.7 itself (that needs the Epic Games Launcher).
+# The only thing it cannot install is Unreal Engine itself (5.7 or newer; that needs the Epic Games Launcher).
 
 # 'Continue', not 'Stop': in Windows PowerShell 5.1, 2>&1 on a native tool turns every stderr line into an
 # error, and 'Stop' would abort on the first compiler warning. Every step checks its own result instead.
@@ -20,19 +20,21 @@ function Stop-Setup([string]$Message) {
 Write-Host 'BACKROOMS Setup' -ForegroundColor White
 Write-Host "Projekt: $Root"
 
-# --- 1. Unreal Engine 5.7 ---------------------------------------------------------------------------
-Write-Step '1/7 Unreal Engine 5.7'
-$UE = Find-UnrealEngine
-if (-not $UE) {
-    Write-Problem 'Unreal Engine 5.7 wurde nicht gefunden.'
-    Write-Host '  So geht es: Epic Games Launcher starten -> Unreal Engine -> Bibliothek -> "+" -> 5.7 -> Installieren.'
-    if (-not (Get-Command 'EpicGamesLauncher' -ErrorAction SilentlyContinue) -and
-        -not (Test-Path (Join-Path ${env:ProgramFiles(x86)} 'Epic Games\Launcher'))) {
+# --- 1. Unreal Engine (5.7 or newer) -----------------------------------------------------------------
+Write-Step '1/7 Unreal Engine (5.7 oder neuer)'
+$Engine = Find-UnrealEngine
+if (-not $Engine) {
+    Write-Problem 'Keine Unreal Engine ab Version 5.7 gefunden.'
+    Write-Host '  So geht es: Epic Games Launcher starten -> Unreal Engine -> Bibliothek -> "+" -> neueste 5.x -> Installieren.'
+    $launcherDir = if (${env:ProgramFiles(x86)}) { Join-Path ${env:ProgramFiles(x86)} 'Epic Games\Launcher' } else { $null }
+    if (-not $launcherDir -or -not (Test-Path $launcherDir)) {
         Install-WithWinget 'EpicGames.EpicGamesLauncher' 'Der Epic Games Launcher' | Out-Null
     }
-    Stop-Setup 'Bitte Unreal Engine 5.7 im Launcher installieren und Setup.bat danach noch einmal starten.'
+    Stop-Setup 'Bitte Unreal Engine im Launcher installieren und Setup.bat danach noch einmal starten.'
 }
-Write-Ok $UE
+$UE = $Engine.Root
+Write-Ok "Unreal Engine $($Engine.Version) in $UE"
+if ($Engine.Version) { Set-ProjectEngine $Engine.Version }
 
 # --- 2. Visual Studio 2022 with C++ -------------------------------------------------------------------
 Write-Step '2/7 Visual Studio 2022 (C++)'
