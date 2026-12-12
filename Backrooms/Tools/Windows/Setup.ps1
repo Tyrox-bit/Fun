@@ -24,13 +24,36 @@ Write-Host "Projekt: $Root"
 Write-Step '1/7 Unreal Engine (5.7 oder neuer)'
 $Engine = Find-UnrealEngine
 if (-not $Engine) {
-    Write-Problem 'Keine Unreal Engine ab Version 5.7 gefunden.'
-    Write-Host '  So geht es: Epic Games Launcher starten -> Unreal Engine -> Bibliothek -> "+" -> neueste 5.x -> Installieren.'
-    $launcherDir = if (${env:ProgramFiles(x86)}) { Join-Path ${env:ProgramFiles(x86)} 'Epic Games\Launcher' } else { $null }
-    if (-not $launcherDir -or -not (Test-Path $launcherDir)) {
-        Install-WithWinget 'EpicGames.EpicGamesLauncher' 'Der Epic Games Launcher' | Out-Null
+    Write-Problem 'Ich finde keine Unreal Engine ab Version 5.7 automatisch.'
+    $candidates = Find-UnrealEngineCandidates
+    if ($candidates.Count -gt 0) {
+        Write-Host '  Gefunden, aber nicht nutzbar:'
+        foreach ($c in $candidates) {
+            $why = if (-not $c.Usable) { 'UnrealEditor.exe fehlt (Installation unvollstaendig?)' } elseif (-not $c.Version) { 'Version unbekannt' } else { "Version $($c.Version) ist zu alt" }
+            Write-Host "    $($c.Root)  ->  $why"
+        }
     }
-    Stop-Setup 'Bitte Unreal Engine im Launcher installieren und Setup.bat danach noch einmal starten.'
+    Write-Host ''
+    Write-Host '  Falls Unreal installiert ist: Im Explorer den Unreal-Ordner suchen (meist "C:\Program Files\Epic Games\UE_5.9"'
+    Write-Host '  oder auf einem anderen Laufwerk), oben in die Adressleiste klicken, den Pfad kopieren und hier einfuegen.'
+    Write-Host '  (Im Launcher: Unreal Engine -> Bibliothek -> beim 5.9-Kaestchen auf den kleinen Pfeil -> der Ordner steht bei "Optionen".)'
+    while (-not $Engine) {
+        $answer = Read-Host '  Pfad zum Unreal-Ordner (leer lassen = abbrechen)'
+        if (-not $answer) { break }
+        $root = ConvertTo-EngineRoot $answer
+        if (-not $root) { Write-Problem "In '$answer' finde ich kein Engine\Binaries\Win64\UnrealEditor.exe."; continue }
+        $v = Get-EngineVersion $root
+        if ($v -and $v -lt $MinEngine) { Write-Problem "Das ist Unreal $v, gebraucht wird 5.7 oder neuer."; continue }
+        Save-EnginePath $root
+        $Engine = @{ Root = $root; Version = $v }
+    }
+    if (-not $Engine) {
+        $launcherDir = if (${env:ProgramFiles(x86)}) { Join-Path ${env:ProgramFiles(x86)} 'Epic Games\Launcher' } else { $null }
+        if (-not $launcherDir -or -not (Test-Path $launcherDir)) {
+            Install-WithWinget 'EpicGames.EpicGamesLauncher' 'Der Epic Games Launcher' | Out-Null
+        }
+        Stop-Setup 'Bitte Unreal Engine (5.7 oder neuer) im Epic Games Launcher installieren und Setup.bat noch einmal starten.'
+    }
 }
 $UE = $Engine.Root
 Write-Ok "Unreal Engine $($Engine.Version) in $UE"

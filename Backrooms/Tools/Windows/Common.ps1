@@ -23,46 +23,87 @@ function Update-SessionPath {
 
 $script:MinEngine = [version]'5.7'
 
-function Find-UnrealEngine {
-    # Returns @{ Root; Version } of the newest installed Unreal Engine 5.x >= $MinEngine, or $null.
-    # Override with BACKROOMS_UE_ROOT (folder that contains Engine\) if the engine lives somewhere unusual.
-    if ($env:BACKROOMS_UE_ROOT -and (Test-Path (Join-Path $env:BACKROOMS_UE_ROOT 'Engine'))) {
-        $v = $null
-        $buildFile = Join-Path $env:BACKROOMS_UE_ROOT 'Engine\Build\Build.version'
-        if (Test-Path $buildFile) {
+$script:EnginePathFile = Join-Path $script:Root 'Saved\EnginePath.txt'
+
+function Get-EngineVersion([string]$EngineRoot) {
+    # Reads the real version from Engine\Build\Build.version (folder names can be anything).
+    $buildFile = Join-Path $EngineRoot 'Engine\Build\Build.version'
+    if (Test-Path $buildFile) {
+        try {
             $b = Get-Content $buildFile -Raw | ConvertFrom-Json
-            $v = [version]"$($b.MajorVersion).$($b.MinorVersion)"
-        }
-        return @{ Root = $env:BACKROOMS_UE_ROOT; Version = $v }
+            return [version]"$($b.MajorVersion).$($b.MinorVersion)"
+        } catch { }
     }
-    $found = @()
+    $v = $null
+    if ([version]::TryParse(((Split-Path $EngineRoot -Leaf) -replace '^UE_', ''), [ref]$v)) { return $v }
+    return $null
+}
+
+function Test-EngineRoot([string]$EngineRoot) {
+    return $EngineRoot -and (Test-Path (Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor.exe'))
+}
+
+function ConvertTo-EngineRoot([string]$PathText) {
+    # Accepts the UE folder, its Engine folder, Engine\Binaries\Win64 or UnrealEditor.exe itself.
+    $p = $PathText.Trim().Trim('"')
+    if (-not $p) { return $null }
+    for ($i = 0; $i -lt 5 -and $p; $i++) {
+        if (Test-EngineRoot $p) { return $p }
+        $p = Split-Path $p -Parent
+    }
+    return $null
+}
+
+function Find-UnrealEngineCandidates {
+    $roots = New-Object System.Collections.Generic.List[string]
+    if ($env:BACKROOMS_UE_ROOT) { $roots.Add($env:BACKROOMS_UE_ROOT) }
+    if (Test-Path $script:EnginePathFile) { $roots.Add((Get-Content $script:EnginePathFile -Raw).Trim()) }
     try {
         Get-ChildItem -Path 'HKLM:\SOFTWARE\EpicGames\Unreal Engine' -ErrorAction Stop | ForEach-Object {
             $dir = (Get-ItemProperty -Path $_.PSPath -ErrorAction SilentlyContinue).InstalledDirectory
-            if ($dir) { $found += @{ Root = $dir; Name = $_.PSChildName } }
+            if ($dir) { $roots.Add($dir) }
         }
     } catch { }
     if ($env:ProgramData) {
         $dat = Join-Path $env:ProgramData 'Epic\UnrealEngineLauncher\LauncherInstalled.dat'
         if (Test-Path $dat) {
             try {
-                (Get-Content $dat -Raw | ConvertFrom-Json).InstallationList | Where-Object { $_.AppName -like 'UE_5.*' } |
-                    ForEach-Object { $found += @{ Root = $_.InstallLocation; Name = $_.AppName.Substring(3) } }
+                (Get-Content $dat -Raw | ConvertFrom-Json).InstallationList |
+                    Where-Object { $_.AppName -like 'UE_*' -and $_.InstallLocation } |
+                    ForEach-Object { $roots.Add($_.InstallLocation) }
             } catch { }
         }
     }
-    if ($env:ProgramFiles) {
-        Get-ChildItem -Path (Join-Path $env:ProgramFiles 'Epic Games') -Directory -Filter 'UE_5.*' -ErrorAction SilentlyContinue |
-            ForEach-Object { $found += @{ Root = $_.FullName; Name = $_.Name.Substring(3) } }
+    # Every drive: X:\Epic Games, X:\Program Files\Epic Games, X:\Unreal Engine, X:\UnrealEngine
+    foreach ($drive in (Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) {
+        foreach ($sub in @('Epic Games', 'Program Files\Epic Games', 'Program Files (x86)\Epic Games', 'Unreal Engine', 'UnrealEngine', 'Games\Epic Games')) {
+            $dir = Join-Path $drive.Root $sub
+            if (Test-Path $dir) {
+                Get-ChildItem -Path $dir -Directory -Filter 'UE_*' -ErrorAction SilentlyContinue |
+                    ForEach-Object { $roots.Add($_.FullName) }
+            }
+        }
     }
+    $result = @()
+    foreach ($r in ($roots | Select-Object -Unique)) {
+        $result += @{ Root = $r; Version = (Get-EngineVersion $r); Usable = (Test-EngineRoot $r) }
+    }
+    return $result
+}
+
+function Find-UnrealEngine {
+    # Returns @{ Root; Version } of the newest usable Unreal Engine 5.x >= $MinEngine, or $null.
     $best = $null
-    foreach ($f in $found) {
-        $v = $null
-        if (-not [version]::TryParse($f.Name, [ref]$v)) { continue }
-        if ($v -lt $script:MinEngine -or -not (Test-Path (Join-Path $f.Root 'Engine\Binaries\Win64'))) { continue }
-        if (-not $best -or $v -gt $best.Version) { $best = @{ Root = $f.Root; Version = $v } }
+    foreach ($c in (Find-UnrealEngineCandidates)) {
+        if (-not $c.Usable -or -not $c.Version -or $c.Version -lt $script:MinEngine) { continue }
+        if (-not $best -or $c.Version -gt $best.Version) { $best = @{ Root = $c.Root; Version = $c.Version } }
     }
     return $best
+}
+
+function Save-EnginePath([string]$EngineRoot) {
+    New-Item -ItemType Directory -Force -Path (Split-Path $script:EnginePathFile -Parent) | Out-Null
+    Set-Content -Path $script:EnginePathFile -Value $EngineRoot
 }
 
 function Set-ProjectEngine([version]$Version) {

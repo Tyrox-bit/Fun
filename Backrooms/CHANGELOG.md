@@ -23,6 +23,10 @@ Versioning: see `docs/ROADMAP.md`. Each entry separates what was **verified** fr
 - All three PowerShell scripts parse without errors in PowerShell 7.7. On Linux, Setup.ps1 stops cleanly at step 1
   ("Unreal Engine 5.7 not found") and writes `Setup.log`. The Blender export works with Blender's options in
   argv. The asset script passes the mock dry run with and without the quit flag.
+- If no engine is found, Setup lists what it did find and why it is unusable, then asks for the folder. It
+  accepts the UE folder, `Engine`, `Binaries\Win64` or `UnrealEditor.exe`, reads the version from
+  `Build.version` and remembers it in `Saved/EnginePath.txt` for `Spielen.bat`. It also scans every drive for
+  `Epic Games\UE_*`. Tested with a fake engine at a custom path (pasted with quotes, pointing at the exe).
 - Engine choice tested with fake install folders 5.6/5.7/5.9: 5.9 was picked, 5.6 rejected, and the `.uproject`
   was rewritten to 5.9.
 - **Not verified:** the scripts have not run on Windows yet, and nothing in Unreal has been compiled yet.
