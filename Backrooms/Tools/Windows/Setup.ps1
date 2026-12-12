@@ -40,12 +40,12 @@ if (-not $Engine) {
     while (-not $Engine) {
         $answer = Read-Host '  Pfad zum Unreal-Ordner (leer lassen = abbrechen)'
         if (-not $answer) { break }
-        $root = ConvertTo-EngineRoot $answer
-        if (-not $root) { Write-Problem "In '$answer' finde ich kein Engine\Binaries\Win64\UnrealEditor.exe."; continue }
-        $v = Get-EngineVersion $root
-        if ($v -and $v -lt $MinEngine) { Write-Problem "Das ist Unreal $v, gebraucht wird 5.7 oder neuer."; continue }
-        Save-EnginePath $root
-        $Engine = @{ Root = $root; Version = $v }
+        $engineRoot = ConvertTo-EngineRoot $answer
+        if (-not $engineRoot) { Write-Problem "In '$answer' finde ich kein Engine\Binaries\Win64\UnrealEditor.exe."; continue }
+        $engineVersion = Get-EngineVersion $engineRoot
+        if ($engineVersion -and $engineVersion -lt $MinEngine) { Write-Problem "Das ist Unreal $engineVersion, gebraucht wird 5.7 oder neuer."; continue }
+        Save-EnginePath $engineRoot
+        $Engine = @{ Root = $engineRoot; Version = $engineVersion }
     }
     if (-not $Engine) {
         $launcherDir = if (${env:ProgramFiles(x86)}) { Join-Path ${env:ProgramFiles(x86)} 'Epic Games\Launcher' } else { $null }
@@ -58,6 +58,8 @@ if (-not $Engine) {
 $UE = $Engine.Root
 Write-Ok "Unreal Engine $($Engine.Version) in $UE"
 if ($Engine.Version) { Set-ProjectEngine $Engine.Version }
+
+if (-not (Test-Path $Uproject)) { Stop-Setup "Interner Fehler: Projektordner verloren ($Root)." }
 
 # --- 2. Visual Studio 2022 with C++ -------------------------------------------------------------------
 Write-Step '2/7 Visual Studio (C++)'
@@ -115,7 +117,7 @@ Write-Step '5/7 Texturen und 3D-Modelle erzeugen'
 Push-Location $Root
 try {
     & $Python 'Tools\Textures\fetch_polyhaven.py'
-    if ($LASTEXITCODE -ne 0) { Stop-Setup 'Download der Teppich-Textur (Poly Haven) fehlgeschlagen. Internet pruefen.' }
+    if ($LASTEXITCODE -ne 0) { Stop-Setup 'Download der Teppich-Textur (Poly Haven) fehlgeschlagen (Meldung oben).' }
     & $Python 'Tools\Textures\generate_level0_textures.py'
     if ($LASTEXITCODE -ne 0) { Stop-Setup 'Texturen konnten nicht erzeugt werden.' }
     & $Blender --background --python 'Tools\Blender\export_level0_kit.py' -- 2>&1 |
