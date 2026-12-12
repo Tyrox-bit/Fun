@@ -8,7 +8,8 @@ an endless deterministic Level 0, and lore that keeps its canons apart.
 
 | | |
 |---|---|
-| ![corridor](docs/images/level0_lookdev_v0.1.2.jpg) | ![menu](docs/design/ui_menu.jpg) |
+| ![corridor](docs/images/level0_lookdev_v0.1.3.jpg) | ![menu](docs/design/ui_menu.jpg) |
+| ![pillar hall with a displaced panel](docs/images/level0_lookdev_v0.1.3_hall.jpg) | |
 
 ## Status: v0.1.3 (pre-alpha)
 

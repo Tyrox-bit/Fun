@@ -46,6 +46,14 @@ mood, scale and materials, not the game renderer.
 ![v0.1.2, seed 4242](images/level0_lookdev_v0.1.2.jpg)
 <sub>v0.1.2: same layout with water seepage below the ceiling and damp patches in the carpet.</sub>
 
+| v0.1.3 corridor | v0.1.3 pillar hall |
+|---|---|
+| ![v0.1.3](images/level0_lookdev_v0.1.3.jpg) | ![hall](images/level0_lookdev_v0.1.3_hall.jpg) |
+
+<sub>v0.1.3: the ceiling panels come from the core (same missing, stained and displaced panels as in Unreal), and a
+dust line runs along the wall bases. Hall: `--at -3 -10 --yaw 270 --pitch 9`, a displaced panel above the left
+wall.</sub>
+
 ## Yellow hazmat character: not produced yet (honest status)
 
 A believable full-body first-person character needs a sculpted, retopologised, UV-unwrapped and rigged mesh

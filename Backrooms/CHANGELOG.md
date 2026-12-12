@@ -20,6 +20,7 @@ Versioning: see `docs/ROADMAP.md`. Each entry separates what was **verified** fr
   cell type, displaced rate 3.1 % over 7 × 7 chunks, poses in range).
 - `level0-export` is byte-identical across the four local builds. The export hash changed, because the file now
   carries `panels` and `displaced`. Walls are unchanged and `GenerationVersion` stays 1.
+- Look-dev renders `docs/images/level0_lookdev_v0.1.3.jpg` and `…_v0.1.3_hall.jpg` (seed 4242, 96 samples).
 - CI green on the core change (incl. MSVC). The Unreal material script passes the mock dry run. Neither the
   material nor the chunk code has been compiled in Unreal.
 
