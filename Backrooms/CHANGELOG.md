@@ -15,6 +15,9 @@ Versioning: see `docs/ROADMAP.md`. Each entry separates what was **verified** fr
 - `Spielen.bat` / `Tools/Windows/Play.ps1`: starts the game with `-game`, which boots into the main menu.
 
 ### Fixed
+- Setup: checks for the .NET Framework SDK (≥ 4.6, the registry key UnrealBuildTool reads) and offers the 4.8.1
+  Developer Pack via winget. The first real Windows build stopped with `RulesError` (SwarmInterface: "Could not
+  find NetFxSDK install dir"). A failed build now also prints UBT rule errors, not only compiler errors.
 - Setup: entering the engine folder overwrote the project folder (`$root` and `$Root` are the same variable in
   PowerShell), so step 5 looked for the texture tools inside Unreal. Found on the first real Windows run. The
   variable is renamed, a guard checks the project folder after step 1, and an AST scan of all three scripts finds no

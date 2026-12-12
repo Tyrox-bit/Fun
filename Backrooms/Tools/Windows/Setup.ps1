@@ -89,6 +89,28 @@ if (-not $vsWithCpp) {
 }
 Write-Ok $vsWithCpp
 
+# .NET Framework SDK (>= 4.6): UnrealBuildTool refuses to set up the editor target without it (SwarmInterface).
+# UBT looks for KitsInstallationFolder under ...\Microsoft SDKs\NETFXSDK\<version>; check the same place.
+function Test-NetFxSdk {
+    foreach ($base in @('HKLM:\SOFTWARE\Microsoft\Microsoft SDKs\NETFXSDK', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Microsoft SDKs\NETFXSDK')) {
+        if (-not (Test-Path $base)) { continue }
+        foreach ($k in (Get-ChildItem $base -ErrorAction SilentlyContinue)) {
+            $v = $null
+            if (-not [version]::TryParse($k.PSChildName, [ref]$v) -or $v -lt [version]'4.6') { continue }
+            $dir = (Get-ItemProperty -Path $k.PSPath -ErrorAction SilentlyContinue).KitsInstallationFolder
+            if ($dir -and (Test-Path $dir)) { return $true }
+        }
+    }
+    return $false
+}
+if (-not (Test-NetFxSdk)) {
+    Install-WithWinget 'Microsoft.DotNet.Framework.DeveloperPack_4' '.NET Framework 4.8.1 Developer Pack (braucht Unreal zum Kompilieren)' | Out-Null
+    if (-not (Test-NetFxSdk)) {
+        Stop-Setup '.NET Framework SDK fehlt. Von https://dotnet.microsoft.com/download/dotnet-framework/net481 den "Developer Pack" installieren.'
+    }
+}
+Write-Ok '.NET Framework SDK'
+
 # --- 3. Python 3 + numpy/pillow ------------------------------------------------------------------------
 Write-Step '3/7 Python 3'
 $Python = Find-Python
@@ -134,7 +156,8 @@ $buildLog = Join-Path $LogDir 'Build.log'
 if ($LASTEXITCODE -ne 0) {
     Write-Host ''
     Write-Host 'Die ersten Fehler:' -ForegroundColor Red
-    Select-String -Path $buildLog -Pattern ': error ' | Select-Object -First 25 | ForEach-Object { Write-Host "  $($_.Line)" }
+    Select-String -Path $buildLog -Pattern ': error |: fatal error |Unable to instantiate|Could not find|ERROR:|Result: Failed' |
+        Select-Object -First 25 | ForEach-Object { Write-Host "  $($_.Line)" }
     Stop-Setup 'Das Kompilieren ist fehlgeschlagen. Das war beim allerersten Build erwartet. Schick Claude die Build.log.'
 }
 Write-Ok 'BackroomsEditor'
