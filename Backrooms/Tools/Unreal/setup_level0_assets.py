@@ -183,6 +183,12 @@ class Graph:
         return e
 
 
+def macro_lo_hi_mask(g, macro_r):
+    """0.6..1.0 from the macro mask: breaks a procedural band up without ever removing it completely."""
+    return g.op(unreal.MaterialExpressionAdd, 1, g.op(unreal.MaterialExpressionMultiply, 2, macro_r,
+                g.node(unreal.MaterialExpressionConstant, 3, r=0.4)), g.node(unreal.MaterialExpressionConstant, 3, r=0.6))
+
+
 def build_surface_material(textures):
     """Master opaque material for every Level 0 surface.
 
@@ -260,7 +266,26 @@ def build_surface_material(textures):
                     g.scalar(1, "SeepAmount", 0.0))
     seeped = g.lerp(0, stained, g.op(unreal.MaterialExpressionMultiply, 0, stained, g.const3(1, (0.70, 0.55, 0.34))), seep_amt)
     damp_amt = g.op(unreal.MaterialExpressionMultiply, 0, blotch, g.scalar(1, "DampAmount", 0.0))
-    final_col = g.lerp(0, seeped, g.op(unreal.MaterialExpressionMultiply, 0, seeped, g.const3(1, (0.74, 0.68, 0.56))), damp_amt)
+    damped = g.lerp(0, seeped, g.op(unreal.MaterialExpressionMultiply, 0, seeped, g.const3(1, (0.74, 0.68, 0.56))), damp_amt)
+
+    # Dust line along the base of the walls (carpet only; mirrors add_edge_grime in Tools/Blender/level0_common.py).
+    # The global distance field is probed 30 cm above the carpet: far from walls the nearest surface is the floor
+    # itself (~30 cm), next to a wall it is the wall. The 8 cm margin absorbs distance-field error on the thin,
+    # heavily scaled floor slab. Behind a static switch so walls and ceilings do not pay for the lookup.
+    probe = g.op(unreal.MaterialExpressionAdd, 4, wp, g.node(unreal.MaterialExpressionConstant3Vector, 5,
+                 constant=unreal.LinearColor(0.0, 0.0, 30.0, 1.0)))
+    dist = g.node(unreal.MaterialExpressionDistanceToNearestSurface, 3)
+    MEL.connect_material_expressions(probe, "", dist, "Position")
+    edge = g.unary(unreal.MaterialExpressionSaturate, 2, g.op(unreal.MaterialExpressionDivide, 2,
+                   g.op(unreal.MaterialExpressionSubtract, 2, g.node(unreal.MaterialExpressionConstant, 3, r=22.0), dist),
+                   g.scalar(3, "EdgeGrimeWidthCm", 14.0)))
+    edge_amt = g.op(unreal.MaterialExpressionMultiply, 1, g.op(unreal.MaterialExpressionMultiply, 1, edge, macro_lo_hi_mask(g, macro_r)),
+                    g.scalar(2, "EdgeGrimeAmount", 0.0))
+    edged = g.lerp(0, damped, g.op(unreal.MaterialExpressionMultiply, 0, damped, g.const3(1, (0.55, 0.47, 0.36))), edge_amt)
+    use_edge = g.node(unreal.MaterialExpressionStaticSwitchParameter, 0, parameter_name="EdgeGrime", default_value=False)
+    MEL.connect_material_expressions(edged, "", use_edge, "True")
+    MEL.connect_material_expressions(damped, "", use_edge, "False")
+    final_col = use_edge
 
     flat = g.const3(1, (0.0, 0.0, 1.0))
     final_n = g.lerp(0, flat, normal, g.scalar(1, "NormalStrength", 1.0), b_out="RGB")
@@ -353,9 +378,10 @@ def build_instances(textures, surface, flat, diffuser):
         "Wall": make_instance("MI_L0_Wallpaper", surface, scalars={"TileSizeCm": 53.0, "MacroAmount": 0.10, "GrimeAmount": 0.35, "SeepAmount": 0.75},
                               vectors={"Tint": (1.0, 0.97, 0.88, 1.0)}, textures=surface_set(textures, "L0_Wallpaper"),
                               switches={"WorldAligned": True, "HorizontalProjection": False}),
-        "Carpet": make_instance("MI_L0_Carpet", surface, scalars={"TileSizeCm": 60.0, "MacroAmount": 0.16, "NormalStrength": 1.0, "DampAmount": 0.55, "BlotchSizeCm": 220.0},
+        "Carpet": make_instance("MI_L0_Carpet", surface, scalars={"TileSizeCm": 60.0, "MacroAmount": 0.16, "NormalStrength": 1.0, "DampAmount": 0.55, "BlotchSizeCm": 220.0,
+                                                                       "EdgeGrimeAmount": 0.6},
                                 vectors={"Tint": (1.06, 1.0, 0.80, 1.0)}, textures=surface_set(textures, "L0_Carpet"),
-                                switches={"WorldAligned": True, "HorizontalProjection": True}),
+                                switches={"WorldAligned": True, "HorizontalProjection": True, "EdgeGrime": True}),
         "Tile": make_instance("MI_L0_CeilingTile", surface, scalars={"MacroAmount": 0.06, "NormalStrength": 0.8, "StainAmount": 0.85},
                               textures=surface_set(textures, "L0_CeilingTile"),
                               switches={"WorldAligned": False, "HorizontalProjection": True}),

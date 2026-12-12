@@ -111,6 +111,21 @@ def build(layout, args, cam_xy=None):
             L0.add_box(bm, x * cell - p, y * cell - p, 0, x * cell + p, y * cell + p, height, uv, skip_bottom=True, skip_top=True)
     L0.mesh_object("Walls", bm, mats["wall"])
 
+    # Dust line along the wall bases (same footprints as the wall mesh).
+    rects = []
+    for c in chunks:
+        for x, y, length, along_x in c["walls"]:
+            if along_x:
+                rects.append((x * cell, y * cell - t / 2, (x + length) * cell, y * cell + t / 2))
+            else:
+                rects.append((x * cell - t / 2, y * cell, x * cell + t / 2, (y + length) * cell))
+        for x, y in c["posts"]:
+            rects.append((x * cell - L0.POST_T / 2, y * cell - L0.POST_T / 2, x * cell + L0.POST_T / 2, y * cell + L0.POST_T / 2))
+        for x, y in c["pillars"]:
+            rects.append((x * cell - L0.PILLAR_T / 2, y * cell - L0.PILLAR_T / 2, x * cell + L0.PILLAR_T / 2, y * cell + L0.PILLAR_T / 2))
+    if args.edge_grime > 0.0:
+        L0.add_edge_grime(mats["carpet"], (gx0 * cell, gy0 * cell, gx1 * cell, gy1 * cell), rects, amount=args.edge_grime)
+
     # Ceiling tiles (per tile, so missing tiles are real holes), stains as a face attribute.
     bm, uv = L0.new_bmesh()
     stain_layer = bm.faces.layers.float.new("stain")
@@ -266,6 +281,7 @@ def main():
     ap.add_argument("--power", type=float, default=22.0, help="area lamp power per 2x4 troffer (W, Blender units)")
     ap.add_argument("--exposure", type=float, default=-0.4)
     ap.add_argument("--lamp-radius", type=float, default=20.0, help="only troffers within this distance (m) get a lamp")
+    ap.add_argument("--edge-grime", type=float, default=0.6, help="dust line along wall bases (0 = off)")
     ap.add_argument("--save-blend")
     args = ap.parse_args(argv)
 

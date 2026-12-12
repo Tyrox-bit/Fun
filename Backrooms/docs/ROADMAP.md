@@ -26,4 +26,4 @@ Every version gets a `CHANGELOG.md` entry that says what was verified and what w
 - First real compile in UE 5.7, fix what it reports, run `setup_level0_assets.py` in the editor.
 - Measure V1/V2 on an RTX 4060 and adjust the High preset.
 - Lore research R1–R6 from a machine that can reach the wikis.
-- Look-dev: carpet wear paths, wall water stains, ceiling tile sag, a second wallpaper variant.
+- Look-dev: a second wallpaper variant, carpet traffic paths through doorways. (Done: water stains 0.1.2; displaced panels, dust lines 0.1.3.)

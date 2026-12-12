@@ -2,6 +2,27 @@
 
 Versioning: see `docs/ROADMAP.md`. Each entry separates what was **verified** from what was only **written**.
 
+## 0.1.3 — Ceiling panels from the core, dust lines (2026-12-12)
+
+### Added
+- **Ceiling panels in the core**: `FLevel0Chunk::Panels` (2 × 2 per cell) decides tile, stained, missing,
+  displaced and troffer for every opening in the grid. Unreal, `brcli level0-export` and the look-dev renderer now
+  build the *same* ceiling. Before, the renderer used its own hash, so missing tiles sat in different places.
+- **Displaced panels**: about 3 % of plain cells have one panel pushed up off the grid. It rests on one edge, the
+  opposite edge is 12–71 mm higher, and a dark gap to the plenum shows. Only with ceiling set dressing on.
+- **Dust line along wall bases** (carpet): Unreal probes the global distance field 30 cm above the floor (static
+  switch `EdgeGrime`, on for `MI_L0_Carpet`). The renderer uses a precomputed wall-distance mask. Both fade from 8 cm
+  to 22 cm and are broken up by noise.
+- Renderer: `--at X Y` for exact camera placement, `--edge-grime` strength.
+
+### Verified
+- 31/31 core tests on GCC, Clang, Clang fast-math and GCC ASan/UBSan, including a new test (panels match their
+  cell type, displaced rate 3.1 % over 7 × 7 chunks, poses in range).
+- `level0-export` is byte-identical across the four local builds. The export hash changed, because the file now
+  carries `panels` and `displaced`. Walls are unchanged and `GenerationVersion` stays 1.
+- CI green on the core change (incl. MSVC). The Unreal material script passes the mock dry run. Neither the
+  material nor the chunk code has been compiled in Unreal.
+
 ## 0.1.2 — Look-dev and controls polish (2026-12-11)
 
 ### Added

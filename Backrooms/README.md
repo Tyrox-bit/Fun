@@ -10,7 +10,7 @@ an endless deterministic Level 0, and lore that keeps its canons apart.
 |---|---|
 | ![corridor](docs/images/level0_lookdev_v0.1.2.jpg) | ![menu](docs/design/ui_menu.jpg) |
 
-## Status: v0.1.2 (pre-alpha)
+## Status: v0.1.3 (pre-alpha)
 
 - **Works and is tested:** the engine-independent core (generator, WFC, lore database, streaming),
   byte-identical across four compiler configurations.

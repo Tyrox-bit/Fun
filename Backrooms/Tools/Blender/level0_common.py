@@ -297,6 +297,96 @@ def pbr_material(name, prefix, size_m, box=False, normal_strength=1.0, tint=(1, 
     return mat
 
 
+def wall_distance_mask(bounds_m, rects_m, res_m=0.03, full_m=0.08, fade_m=0.22):
+    """Dust-line mask for the carpet: 1 within full_m of any wall/post/pillar footprint, fading to 0 at fade_m.
+
+    bounds_m: (x0, y0, x1, y1) of the floor. rects_m: wall footprints (x0, y0, x1, y1). Returns (w, h, pixels)
+    with pixels as a flat RGBA float list, row-major from (x0, y0). The distance is octagonal (alternating 4- and
+    8-neighbour dilation), close enough to Euclidean for a 22 cm band. Mirrors the distance-field probe in
+    M_L0_Surface (Unreal), which fades from 8 cm to 22 cm.
+    """
+    import numpy as np
+
+    x0, y0, x1, y1 = bounds_m
+    w = int(math.ceil((x1 - x0) / res_m))
+    h = int(math.ceil((y1 - y0) / res_m))
+    occ = np.zeros((h, w), dtype=bool)
+    for rx0, ry0, rx1, ry1 in rects_m:
+        i0 = max(int((rx0 - x0) / res_m), 0)
+        i1 = min(int(math.ceil((rx1 - x0) / res_m)), w)
+        j0 = max(int((ry0 - y0) / res_m), 0)
+        j1 = min(int(math.ceil((ry1 - y0) / res_m)), h)
+        if i0 < i1 and j0 < j1:
+            occ[j0:j1, i0:i1] = True
+    steps = int(math.ceil(fade_m / res_m))
+    dist = np.where(occ, 0, steps + 1).astype(np.int16)
+    cur = occ.copy()
+    for k in range(1, steps + 1):
+        nxt = cur.copy()
+        nxt[1:, :] |= cur[:-1, :]
+        nxt[:-1, :] |= cur[1:, :]
+        nxt[:, 1:] |= cur[:, :-1]
+        nxt[:, :-1] |= cur[:, 1:]
+        if k % 2 == 0:  # diagonals every other step: octagonal metric
+            nxt[1:, 1:] |= cur[:-1, :-1]
+            nxt[1:, :-1] |= cur[:-1, 1:]
+            nxt[:-1, 1:] |= cur[1:, :-1]
+            nxt[:-1, :-1] |= cur[1:, 1:]
+        dist[nxt & ~cur] = k
+        cur = nxt
+    d = dist.astype(np.float32) * res_m
+    t = np.clip((fade_m - d) / (fade_m - full_m), 0.0, 1.0)
+    t = t * t * (3.0 - 2.0 * t)  # smoothstep
+    rgba = np.empty((h, w, 4), dtype=np.float32)
+    rgba[..., 0] = rgba[..., 1] = rgba[..., 2] = t
+    rgba[..., 3] = 1.0
+    return w, h, rgba.ravel()
+
+
+def add_edge_grime(mat, bounds_m, rects_m, amount=0.6, rgb=(0.55, 0.47, 0.36)):
+    """Darkens the carpet's Base Color along wall bases using wall_distance_mask (carpet UVs are world metres)."""
+    w, h, pixels = wall_distance_mask(bounds_m, rects_m)
+    img = bpy.data.images.new("T_L0_EdgeGrime_Mask", w, h, alpha=False, float_buffer=False)
+    img.colorspace_settings.name = "Non-Color"
+    img.pixels.foreach_set(pixels)
+    img.pack()
+
+    nt = mat.node_tree
+    N, L = nt.nodes, nt.links
+    bsdf = next(n for n in N if n.type == "BSDF_PRINCIPLED")
+    link = next(l for l in nt.links if l.to_node == bsdf and l.to_socket.name == "Base Color")
+    color_out = link.from_socket
+    nt.links.remove(link)
+
+    x0, y0, x1, y1 = bounds_m
+    uv = N.new("ShaderNodeUVMap")
+    mapping = N.new("ShaderNodeMapping")
+    mapping.inputs["Location"].default_value = (-x0 / (x1 - x0), -y0 / (y1 - y0), 0.0)
+    mapping.inputs["Scale"].default_value = (1.0 / (x1 - x0), 1.0 / (y1 - y0), 1.0)
+    L.new(uv.outputs["UV"], mapping.inputs["Vector"])
+    tex = N.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.extension = "EXTEND"
+    tex.interpolation = "Linear"
+    L.new(mapping.outputs["Vector"], tex.inputs["Vector"])
+
+    # Break the band up so it reads as dust, not as a painted border.
+    tc = N.new("ShaderNodeTexCoord")
+    patches = _sparse_patches(N, L, tc, 6.0, 0.30, 0.70, detail=6.0)
+    vary = N.new("ShaderNodeMapRange")
+    vary.inputs["To Min"].default_value = 0.6
+    L.new(patches, vary.inputs["Value"])
+    fac = N.new("ShaderNodeMath")
+    fac.operation = "MULTIPLY"
+    L.new(tex.outputs["Color"], fac.inputs[0])
+    L.new(vary.outputs["Result"], fac.inputs[1])
+    fac2 = N.new("ShaderNodeMath")
+    fac2.operation = "MULTIPLY"
+    fac2.inputs[1].default_value = amount
+    L.new(fac.outputs["Value"], fac2.inputs[0])
+    L.new(_multiply_color(N, L, color_out, fac2.outputs["Value"], rgb), bsdf.inputs["Base Color"])
+
+
 def simple_material(name, color, roughness, metallic=0.0):
     mat = bpy.data.materials.new(name)
     _, bsdf = _principled(mat)

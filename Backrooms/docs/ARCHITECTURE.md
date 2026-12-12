@@ -75,3 +75,7 @@ expedition when no implemented place meets the filter. See `docs/lore/CANON_RULE
   MegaLights builds.
 - Kit pieces are instanced (`UInstancedStaticMeshComponent` per piece type per chunk). Floors, plenum and
   grid bars are stretched boxes, which is why their materials are world-aligned.
+- Ceiling panels (tile, stained, missing, displaced, troffer) are decided in the core
+  (`FLevel0Chunk::Panels`), not in the engine layer, so every renderer builds the same ceiling.
+- The carpet dust line reads the global distance field (`DistanceToNearestSurface`). It costs one lookup per
+  carpet pixel and is behind the `EdgeGrime` static switch. Without mesh distance fields it fades to nothing.
