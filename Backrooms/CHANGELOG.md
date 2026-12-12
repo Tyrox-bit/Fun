@@ -10,6 +10,9 @@ BackroomsCore compiled and linked. Of the 24 game files, 23 compiled; one failed
 ### Fixed
 - `BRSettingsModel.cpp`: the tab builder `Audio()` collided with Unreal's `namespace Audio` (C2872/C2882). The tab
   builders are now `GraphicsRows()` … `AccessibilityRows()`, and `Settings()` is now `GameSettings()` to be safe.
+- Editor start on 5.9 failed with "Ray tracing requires skin cache to be enabled". `r.RayTracing` is now off (hardware
+  Lumen was already off by default, and the first shader compile gets much shorter), and
+  `r.SkinCache.CompileShaders=True` is set for later.
 - Deprecated in 5.9: `EKeys::Virtual_Accept` / `Virtual_Back` were removed from the UI key map (the explicit
   gamepad face buttons were already mapped). The `FSlateFontInfo(FString path, …)` constructor was replaced with an
   explicit `FStandaloneCompositeFont`.
@@ -17,7 +20,9 @@ BackroomsCore compiled and linked. Of the 24 game files, 23 compiled; one failed
 ### Verified
 - On the user's machine: the Windows setup ran steps 1–5 (engine, VS, Python, Blender, art generation), and UBT
   compiled all of BackroomsCore plus 23 of 24 game files.
-- **Not verified yet:** the fixes above have not been compiled. Linking the game module, the asset script in the
+- On the user's machine, after the rename fix: `BackroomsEditor` compiled and linked completely, and the editor
+  started, then hit the ray tracing fatal error above.
+- **Not verified yet:** the editor start with the new config, the asset script in the
   real editor and playing are still ahead.
 
 ## 0.1.4 — One-click Windows setup (2026-12-12)
