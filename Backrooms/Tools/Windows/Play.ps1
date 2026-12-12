@@ -12,4 +12,4 @@ if (-not (Test-Path (Join-Path $Root 'Saved\SetupDone.txt'))) {
 $editor = Join-Path $UE 'Engine\Binaries\Win64\UnrealEditor.exe'
 $extra = ($args -join ' ')
 Write-Host 'BACKROOMS startet... (der erste Start kompiliert Shader und dauert laenger)' -ForegroundColor Yellow
-Start-Process -FilePath $editor -ArgumentList "`"$Uproject`" -game -log $extra"
+Start-Process -FilePath $editor -ArgumentList "`"$Uproject`" -game -log $RenderOverrides $extra"

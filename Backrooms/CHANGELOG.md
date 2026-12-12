@@ -12,7 +12,10 @@ BackroomsCore compiled and linked. Of the 24 game files, 23 compiled; one failed
   builders are now `GraphicsRows()` … `AccessibilityRows()`, and `Settings()` is now `GameSettings()` to be safe.
 - Editor start on 5.9 failed with "Ray tracing requires skin cache to be enabled". `r.RayTracing` is now off (hardware
   Lumen was already off by default, and the first shader compile gets much shorter), and
-  `r.SkinCache.CompileShaders=True` is set for later.
+  `r.SkinCache.CompileShaders=True` is set for later. The error came back with the corrected ini, so Setup and
+  Spielen.bat now also force both on the command line (`-ini:Engine:[/Script/Engine.RendererSettings]:…`), and
+  Setup prints every RayTracing/SkinCache line it finds in `Config/` and `Saved/Config/` to show which layer
+  turns it on.
 - Deprecated in 5.9: `EKeys::Virtual_Accept` / `Virtual_Back` were removed from the UI key map (the explicit
   gamepad face buttons were already mapped). The `FSlateFontInfo(FString path, …)` constructor was replaced with an
   explicit `FStandaloneCompositeFont`.

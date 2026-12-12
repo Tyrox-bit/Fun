@@ -166,8 +166,11 @@ Write-Ok 'BackroomsEditor'
 Write-Step '7/7 Unreal-Assets anlegen (der Editor oeffnet sich kurz; erster Start kompiliert Shader, kann dauern)'
 $editor = Join-Path $UE 'Engine\Binaries\Win64\UnrealEditor.exe'
 $assetScript = Join-Path $Root 'Tools\Unreal\setup_level0_assets.py'
+Write-Host '  Render-Einstellungen in den Projekt-ini-Dateien:'
+Show-RenderConfig
+Write-Host '  (Raytracing wird zusaetzlich beim Start per Kommandozeile abgeschaltet.)'
 $env:BACKROOMS_SETUP_QUIT = '1'
-Start-Process -FilePath $editor -ArgumentList "`"$Uproject`" -ExecutePythonScript=`"$assetScript`"" -Wait
+Start-Process -FilePath $editor -ArgumentList "`"$Uproject`" -ExecutePythonScript=`"$assetScript`" $RenderOverrides" -Wait
 Remove-Item Env:\BACKROOMS_SETUP_QUIT
 if (-not (Test-Path (Join-Path $Root 'Content\Maps\L_Level0_Test.umap'))) {
     Stop-Setup 'Die Map wurde nicht angelegt. Details stehen in Saved\Logs\Backrooms.log (nach "[Level0 setup]" suchen).'

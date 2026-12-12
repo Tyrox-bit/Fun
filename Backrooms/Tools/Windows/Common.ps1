@@ -5,6 +5,21 @@ $script:Uproject = Join-Path $script:Root 'Backrooms.uproject'
 $script:LogDir = Join-Path $script:Root 'Saved\Logs'
 New-Item -ItemType Directory -Force -Path $script:LogDir | Out-Null
 
+# Forced on the editor/game command line: beats every ini layer (engine defaults, project, Saved). UE 5.9 aborts at
+# startup with "Ray tracing requires skin cache to be enabled" when ray tracing ends up on without skin cache shaders.
+$script:RenderOverrides = '-ini:Engine:[/Script/Engine.RendererSettings]:r.RayTracing=False,[/Script/Engine.RendererSettings]:r.SkinCache.CompileShaders=True'
+
+function Show-RenderConfig {
+    # Prints every ray tracing / skin cache line from the project's ini files, to see which layer sets what.
+    $files = @()
+    foreach ($dir in @((Join-Path $script:Root 'Config'), (Join-Path $script:Root 'Saved\Config'))) {
+        if (Test-Path $dir) { $files += Get-ChildItem -Path $dir -Recurse -Filter *.ini -ErrorAction SilentlyContinue }
+    }
+    $hits = $files | Select-String -Pattern 'RayTracing|SkinCache' -ErrorAction SilentlyContinue
+    if ($hits) { $hits | ForEach-Object { Write-Host ("    {0}:{1}  {2}" -f $_.Path.Replace($script:Root + '\', ''), $_.LineNumber, $_.Line.Trim()) } }
+    else { Write-Host '    (keine RayTracing/SkinCache-Zeilen gefunden)' }
+}
+
 function Write-Step([string]$Text) { Write-Host ''; Write-Host "=== $Text ===" -ForegroundColor Yellow }
 function Write-Ok([string]$Text) { Write-Host "  OK: $Text" -ForegroundColor Green }
 function Write-Problem([string]$Text) { Write-Host "  PROBLEM: $Text" -ForegroundColor Red }
