@@ -84,6 +84,20 @@ function Find-UnrealEngineCandidates {
             }
         }
     }
+    # Per-user installs (the launcher offers C:\Users\<name>\Epic Games when Program Files is not writable)
+    foreach ($base in @($env:USERPROFILE, $env:LOCALAPPDATA)) {
+        if (-not $base) { continue }
+        $dir = Join-Path $base 'Epic Games'
+        if (Test-Path $dir) {
+            Get-ChildItem -Path $dir -Directory -Filter 'UE_*' -ErrorAction SilentlyContinue |
+                ForEach-Object { $roots.Add($_.FullName) }
+        }
+    }
+    # UE_* straight on a drive root (D:\UE_5.9)
+    foreach ($drive in (Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue)) {
+        Get-ChildItem -Path $drive.Root -Directory -Filter 'UE_*' -ErrorAction SilentlyContinue |
+            ForEach-Object { $roots.Add($_.FullName) }
+    }
     $result = @()
     foreach ($r in ($roots | Select-Object -Unique)) {
         $result += @{ Root = $r; Version = (Get-EngineVersion $r); Usable = (Test-EngineRoot $r) }

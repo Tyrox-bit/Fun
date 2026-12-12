@@ -60,7 +60,7 @@ Write-Ok "Unreal Engine $($Engine.Version) in $UE"
 if ($Engine.Version) { Set-ProjectEngine $Engine.Version }
 
 # --- 2. Visual Studio 2022 with C++ -------------------------------------------------------------------
-Write-Step '2/7 Visual Studio 2022 (C++)'
+Write-Step '2/7 Visual Studio (C++)'
 $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
 $vsWithCpp = $null
 $vsAny = $null
