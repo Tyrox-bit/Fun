@@ -484,4 +484,12 @@ def main():
     log("done")
 
 
-main()
+try:
+    main()
+except Exception:  # noqa: BLE001 - report and still close the editor in unattended runs
+    import traceback
+    unreal.log_error("[Level0 setup] FAILED:\n" + traceback.format_exc())
+finally:
+    # Tools/Windows/Setup.ps1 runs this script in a fresh editor and waits for it to close.
+    if os.environ.get("BACKROOMS_SETUP_QUIT") == "1":
+        unreal.SystemLibrary.quit_editor()

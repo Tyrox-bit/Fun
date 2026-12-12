@@ -20,3 +20,6 @@ docs/**/*.jpg -filter -diff -merge binary
 *.json text eol=lf
 *.md text eol=lf
 *.py text eol=lf
+# Windows launch scripts: CRLF in every checkout (cmd.exe and Windows PowerShell expect it).
+*.bat text eol=crlf
+*.ps1 text eol=crlf

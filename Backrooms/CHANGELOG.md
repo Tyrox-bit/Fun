@@ -2,6 +2,28 @@
 
 Versioning: see `docs/ROADMAP.md`. Each entry separates what was **verified** from what was only **written**.
 
+## 0.1.4 — One-click Windows setup (2026-12-12)
+
+### Added
+- `Setup.bat` / `Tools/Windows/Setup.ps1`: finds Unreal Engine 5.7 (registry, launcher manifest, default path),
+  checks Visual Studio 2022 with C++ (vswhere) and offers to install or extend it with winget or the VS
+  Installer. It also checks Python 3 (skipping the Microsoft Store placeholder) and Blender, offering winget
+  installs for both. Then it generates the art, builds `BackroomsEditor` with `Build.bat` and runs the asset
+  script in an editor that quits itself. Logs go to `Saved/Logs`; on a failed compile the first errors are
+  printed.
+- `Spielen.bat` / `Tools/Windows/Play.ps1`: starts the game with `-game`, which boots into the main menu.
+
+### Fixed
+- `blender --background --python Tools/Blender/export_level0_kit.py` (the documented command) aborted, because
+  argparse saw Blender's own options. It now ignores unknown options.
+- `setup_level0_assets.py` reports a failure with a traceback and still closes the editor in unattended runs.
+
+### Verified
+- All three PowerShell scripts parse without errors in PowerShell 7.7. On Linux, Setup.ps1 stops cleanly at step 1
+  ("Unreal Engine 5.7 not found") and writes `Setup.log`. The Blender export works with Blender's options in
+  argv. The asset script passes the mock dry run with and without the quit flag.
+- **Not verified:** the scripts have not run on Windows yet, and nothing in Unreal has been compiled yet.
+
 ## 0.1.3 — Ceiling panels from the core, dust lines (2026-12-12)
 
 ### Added

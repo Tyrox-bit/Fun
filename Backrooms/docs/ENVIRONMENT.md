@@ -34,6 +34,12 @@ results can be trusted.
 
 ## First steps on a machine with Unreal Engine 5.7
 
+**Easy way:** install Unreal Engine 5.7 with the Epic Games Launcher, then double-click `Setup.bat` in the
+`Backrooms` folder. It finds or installs (with `winget`, after asking) Visual Studio 2022 with C++, Python 3
+with numpy/pillow and Blender. Then it generates the art, compiles `BackroomsEditor` and runs the asset script
+in an editor that closes itself. Afterwards `Spielen.bat` starts the game without the editor UI. Logs go to
+`Saved/Logs/` (`Setup.log`, `Build.log`, `Blender.log`). The manual steps below do the same.
+
 1. Generate the art sources (both are reproducible, nothing binary is committed):
 
    ```bash

@@ -141,7 +141,9 @@ def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(L0.ROOT, "Art", "Generated", "Kit"))
-    args = ap.parse_args(argv)
+    # parse_known_args: under `blender --background --python this.py` (without "--") sys.argv still holds
+    # Blender's own options, which must not abort the export.
+    args, _unknown = ap.parse_known_args(argv)
     os.makedirs(args.out, exist_ok=True)
     manifest = {}
     for name, (builder, native_cm) in PIECES.items():

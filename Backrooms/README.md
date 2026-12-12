@@ -11,7 +11,7 @@ an endless deterministic Level 0, and lore that keeps its canons apart.
 | ![corridor](docs/images/level0_lookdev_v0.1.3.jpg) | ![menu](docs/design/ui_menu.jpg) |
 | ![pillar hall with a displaced panel](docs/images/level0_lookdev_v0.1.3_hall.jpg) | |
 
-## Status: v0.1.3 (pre-alpha)
+## Status: v0.1.4 (pre-alpha)
 
 - **Works and is tested:** the engine-independent core (generator, WFC, lore database, streaming),
   byte-identical across four compiler configurations.
@@ -48,8 +48,12 @@ Render a top-down map of the generator output:
 
 ## Run the game (Windows, Unreal Engine 5.7)
 
-See [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md#first-steps-on-a-machine-with-unreal-engine-57):
-generate the art sources, build `BackroomsEditor`, run `Tools/Unreal/setup_level0_assets.py` once, play.
+1. Install **Unreal Engine 5.7** (Epic Games Launcher → Unreal Engine → Library).
+2. Double-click **`Setup.bat`**. It installs what is missing (after asking), generates the art, compiles and
+   sets up the assets. If the compile fails, send `Saved/Logs/Build.log`.
+3. Double-click **`Spielen.bat`**.
+
+Manual steps: [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md#first-steps-on-a-machine-with-unreal-engine-57).
 
 ## Documentation
 
