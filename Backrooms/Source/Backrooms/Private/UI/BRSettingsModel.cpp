@@ -9,14 +9,14 @@
 
 namespace
 {
-	UGameUserSettings* Settings()
+	UGameUserSettings* GameSettings()
 	{
 		return GEngine ? GEngine->GetGameUserSettings() : nullptr;
 	}
 
 	void ApplyEngine(bool bResolution = false)
 	{
-		if (UGameUserSettings* S = Settings())
+		if (UGameUserSettings* S = GameSettings())
 		{
 			if (bResolution)
 			{
@@ -71,12 +71,12 @@ namespace
 		R.GpuCost = Gpu;
 		R.VramCost = Vram;
 		R.AppliesWhen = LOCTEXT("Immediately", "Immediately");
-		R.Get = [Get]() { UGameUserSettings* S = Settings(); return S ? FMath::Clamp(Get(*S), 0, 3) : 2; };
-		R.Set = [Set](int32 V) { if (UGameUserSettings* S = Settings()) { Set(*S, V); ApplyEngine(); } };
+		R.Get = [Get]() { UGameUserSettings* S = GameSettings(); return S ? FMath::Clamp(Get(*S), 0, 3) : 2; };
+		R.Set = [Set](int32 V) { if (UGameUserSettings* S = GameSettings()) { Set(*S, V); ApplyEngine(); } };
 		return R;
 	}
 
-	TArray<FBRFormRow> Graphics()
+	TArray<FBRFormRow> GraphicsRows()
 	{
 		TArray<FBRFormRow> Rows;
 		{
@@ -90,8 +90,8 @@ namespace
 			R.GpuCost = 3;
 			R.VramCost = 3;
 			R.AppliesWhen = LOCTEXT("Immediately", "Immediately");
-			R.Get = []() { UGameUserSettings* S = Settings(); const int32 L = S ? S->GetOverallScalabilityLevel() : 2; return (L >= 0 && L <= 3) ? L : 4; };
-			R.Set = [](int32 V) { if (UGameUserSettings* S = Settings(); S && V >= 0 && V <= 3) { S->SetOverallScalabilityLevel(V); ApplyEngine(); } };
+			R.Get = []() { UGameUserSettings* S = GameSettings(); const int32 L = S ? S->GetOverallScalabilityLevel() : 2; return (L >= 0 && L <= 3) ? L : 4; };
+			R.Set = [](int32 V) { if (UGameUserSettings* S = GameSettings(); S && V >= 0 && V <= 3) { S->SetOverallScalabilityLevel(V); ApplyEngine(); } };
 			Rows.Add(MoveTemp(R));
 		}
 		{
@@ -108,7 +108,7 @@ namespace
 			R.Get = []()
 			{
 				float Norm = 0.f, Value = 100.f, Min = 0.f, Max = 0.f;
-				if (UGameUserSettings* S = Settings())
+				if (UGameUserSettings* S = GameSettings())
 				{
 					S->GetResolutionScaleInformationEx(Norm, Value, Min, Max);
 				}
@@ -119,7 +119,7 @@ namespace
 				}
 				return Best;
 			};
-			R.Set = [](int32 V) { if (UGameUserSettings* S = Settings()) { S->SetResolutionScaleValueEx(Scales[FMath::Clamp(V, 0, 4)]); ApplyEngine(); } };
+			R.Set = [](int32 V) { if (UGameUserSettings* S = GameSettings()) { S->SetResolutionScaleValueEx(Scales[FMath::Clamp(V, 0, 4)]); ApplyEngine(); } };
 			Rows.Add(MoveTemp(R));
 		}
 		Rows.Add(EngineQuality(TEXT("GI"), LOCTEXT("GroupLighting", "Lighting"), LOCTEXT("GI", "Global illumination"),
@@ -159,7 +159,7 @@ namespace
 		return Rows;
 	}
 
-	TArray<FBRFormRow> Display()
+	TArray<FBRFormRow> DisplayRows()
 	{
 		TArray<FBRFormRow> Rows;
 		{
@@ -170,8 +170,8 @@ namespace
 			R.Description = LOCTEXT("WindowModeDesc", "Fullscreen gives the lowest latency. Windowed fullscreen switches to other programs instantly.");
 			R.Options = { LOCTEXT("Fullscreen", "Fullscreen"), LOCTEXT("WindowedFullscreen", "Windowed fullscreen"), LOCTEXT("Windowed", "Windowed") };
 			R.AppliesWhen = LOCTEXT("Immediately", "Immediately");
-			R.Get = []() { UGameUserSettings* S = Settings(); return S ? static_cast<int32>(S->GetFullscreenMode()) : 1; };
-			R.Set = [](int32 V) { if (UGameUserSettings* S = Settings()) { S->SetFullscreenMode(static_cast<EWindowMode::Type>(FMath::Clamp(V, 0, 2))); ApplyEngine(true); } };
+			R.Get = []() { UGameUserSettings* S = GameSettings(); return S ? static_cast<int32>(S->GetFullscreenMode()) : 1; };
+			R.Set = [](int32 V) { if (UGameUserSettings* S = GameSettings()) { S->SetFullscreenMode(static_cast<EWindowMode::Type>(FMath::Clamp(V, 0, 2))); ApplyEngine(true); } };
 			Rows.Add(MoveTemp(R));
 		}
 		{
@@ -190,11 +190,11 @@ namespace
 				R.AppliesWhen = LOCTEXT("Immediately", "Immediately");
 				R.Get = [Resolutions]()
 				{
-					const FIntPoint Cur = Settings() ? Settings()->GetScreenResolution() : FIntPoint::ZeroValue;
+					const FIntPoint Cur = GameSettings() ? GameSettings()->GetScreenResolution() : FIntPoint::ZeroValue;
 					const int32 Found = Resolutions.IndexOfByKey(Cur);
 					return Found == INDEX_NONE ? Resolutions.Num() - 1 : Found;
 				};
-				R.Set = [Resolutions](int32 V) { if (UGameUserSettings* S = Settings(); S && Resolutions.IsValidIndex(V)) { S->SetScreenResolution(Resolutions[V]); ApplyEngine(true); } };
+				R.Set = [Resolutions](int32 V) { if (UGameUserSettings* S = GameSettings(); S && Resolutions.IsValidIndex(V)) { S->SetScreenResolution(Resolutions[V]); ApplyEngine(true); } };
 				Rows.Add(MoveTemp(R));
 			}
 		}
@@ -205,8 +205,8 @@ namespace
 			R.Description = LOCTEXT("VSyncDesc", "Removes tearing at the cost of some input latency.");
 			R.Options = OffOn();
 			R.AppliesWhen = LOCTEXT("Immediately", "Immediately");
-			R.Get = []() { return Settings() && Settings()->IsVSyncEnabled() ? 1 : 0; };
-			R.Set = [](int32 V) { if (UGameUserSettings* S = Settings()) { S->SetVSyncEnabled(V == 1); ApplyEngine(); } };
+			R.Get = []() { return GameSettings() && GameSettings()->IsVSyncEnabled() ? 1 : 0; };
+			R.Set = [](int32 V) { if (UGameUserSettings* S = GameSettings()) { S->SetVSyncEnabled(V == 1); ApplyEngine(); } };
 			Rows.Add(MoveTemp(R));
 		}
 		{
@@ -219,7 +219,7 @@ namespace
 			R.AppliesWhen = LOCTEXT("Immediately", "Immediately");
 			R.Get = []()
 			{
-				const float L = Settings() ? Settings()->GetFrameRateLimit() : 0.f;
+				const float L = GameSettings() ? GameSettings()->GetFrameRateLimit() : 0.f;
 				for (int32 I = 0; I < static_cast<int32>(UE_ARRAY_COUNT(Limits)); ++I)
 				{
 					if (FMath::IsNearlyEqual(L, Limits[I], 0.5f))
@@ -229,7 +229,7 @@ namespace
 				}
 				return 4;
 			};
-			R.Set = [](int32 V) { if (UGameUserSettings* S = Settings()) { S->SetFrameRateLimit(Limits[FMath::Clamp(V, 0, 4)]); ApplyEngine(); } };
+			R.Set = [](int32 V) { if (UGameUserSettings* S = GameSettings()) { S->SetFrameRateLimit(Limits[FMath::Clamp(V, 0, 4)]); ApplyEngine(); } };
 			Rows.Add(MoveTemp(R));
 		}
 		{
@@ -270,7 +270,7 @@ namespace
 		return Rows;
 	}
 
-	TArray<FBRFormRow> Audio()
+	TArray<FBRFormRow> AudioRows()
 	{
 		TArray<FBRFormRow> Rows;
 		FBRFormRow R;
@@ -287,7 +287,7 @@ namespace
 		return Rows;
 	}
 
-	TArray<FBRFormRow> Controls()
+	TArray<FBRFormRow> ControlsRows()
 	{
 		TArray<FBRFormRow> Rows;
 		{
@@ -329,7 +329,7 @@ namespace
 		return Rows;
 	}
 
-	TArray<FBRFormRow> Accessibility()
+	TArray<FBRFormRow> AccessibilityRows()
 	{
 		TArray<FBRFormRow> Rows;
 		{
@@ -389,11 +389,11 @@ TArray<FBRFormRow> BRSettings::Build(ETab Tab)
 {
 	switch (Tab)
 	{
-	case ETab::Graphics:      return Graphics();
-	case ETab::Display:       return Display();
-	case ETab::Audio:         return Audio();
-	case ETab::Controls:      return Controls();
-	case ETab::Accessibility: return Accessibility();
+	case ETab::Graphics:      return GraphicsRows();
+	case ETab::Display:       return DisplayRows();
+	case ETab::Audio:         return AudioRows();
+	case ETab::Controls:      return ControlsRows();
+	case ETab::Accessibility: return AccessibilityRows();
 	default:                  return {};
 	}
 }
@@ -405,7 +405,7 @@ void BRSettings::ResetTab(ETab Tab)
 	switch (Tab)
 	{
 	case ETab::Graphics:
-		if (UGameUserSettings* S = Settings())
+		if (UGameUserSettings* S = GameSettings())
 		{
 			S->SetOverallScalabilityLevel(2);
 			S->SetResolutionScaleValueEx(67.f);

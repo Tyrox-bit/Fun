@@ -4,6 +4,7 @@
 #include "Brushes/SlateNoResource.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Core/BRLog.h"
+#include "Fonts/CompositeFont.h"
 #include "Engine/Texture2D.h"
 #include "Misc/Paths.h"
 #include "TextureResource.h"
@@ -144,8 +145,11 @@ void FBRUIStyle::Initialize()
 			UE_LOG(LogBackrooms, Warning, TEXT("UI font missing: %s (falling back to the engine font)"), *Path);
 		}
 		// One composite font per face; Font() copies it and only changes size/tracking, so the
-		// Slate font cache sees a handful of faces instead of one per call.
-		S.BaseFonts[I] = FSlateFontInfo(Path, 12.f, EFontHinting::Auto);
+		// Slate font cache sees a handful of faces instead of one per call. (The FString path constructor of
+		// FSlateFontInfo is deprecated since 5.9 and built the same standalone composite internally.)
+		const TSharedPtr<const FCompositeFont> Face =
+			MakeShared<FStandaloneCompositeFont>(TEXT("Regular"), Path, EFontHinting::Auto, EFontLoadingPolicy::LazyLoad);
+		S.BaseFonts[I] = FSlateFontInfo(Face, 12.f);
 	}
 
 	S.Solid = MakeUnique<FSlateColorBrush>(FLinearColor::White);

@@ -2,6 +2,24 @@
 
 Versioning: see `docs/ROADMAP.md`. Each entry separates what was **verified** from what was only **written**.
 
+## 0.1.5 — First real Unreal compile (2026-12-12)
+
+The first build on real hardware: Unreal Engine 5.9 on Windows 11 with Visual Studio 18 (MSVC 14.44).
+BackroomsCore compiled and linked. Of the 24 game files, 23 compiled; one failed.
+
+### Fixed
+- `BRSettingsModel.cpp`: the tab builder `Audio()` collided with Unreal's `namespace Audio` (C2872/C2882). The tab
+  builders are now `GraphicsRows()` … `AccessibilityRows()`, and `Settings()` is now `GameSettings()` to be safe.
+- Deprecated in 5.9: `EKeys::Virtual_Accept` / `Virtual_Back` were removed from the UI key map (the explicit
+  gamepad face buttons were already mapped). The `FSlateFontInfo(FString path, …)` constructor was replaced with an
+  explicit `FStandaloneCompositeFont`.
+
+### Verified
+- On the user's machine: the Windows setup ran steps 1–5 (engine, VS, Python, Blender, art generation), and UBT
+  compiled all of BackroomsCore plus 23 of 24 game files.
+- **Not verified yet:** the fixes above have not been compiled. Linking the game module, the asset script in the
+  real editor and playing are still ahead.
+
 ## 0.1.4 — One-click Windows setup (2026-12-12)
 
 ### Added
